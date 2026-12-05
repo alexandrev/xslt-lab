@@ -113,6 +113,7 @@ Because `not()` accepts any type and coerces it to boolean, you can negate node-
 
 ## See also
 
+- [xsl:if](../xsl-if)
 - [boolean()](../xpath-boolean)
 - [true()](../xpath-true)
 - [false()](../xpath-false)

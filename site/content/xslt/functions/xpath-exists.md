@@ -12,7 +12,7 @@ tryUrl: "https://xsltplayground.com/?xslt=PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz
 
 ## Description
 
-`exists()` tests whether a sequence is non-empty. It returns `true` as soon as it finds at least one item, making it potentially more efficient than `count($seq) gt 0` because it can stop evaluation early. It is the complement of `empty()`.
+`exists()` tests whether a sequence is non-empty. It returns `true` as soon as it finds at least one item, making it potentially more efficient than `count($seq) gt 0` because it can stop evaluation early. It is the complement of `empty()`, and its most common use is as the `test` of an [xsl:if](../xsl-if) conditional.
 
 While XSLT 1.0 used boolean coercion of node sets (e.g., `if ($nodes)`) to test for existence, `exists()` is the explicit and type-safe XPath 2.0 way to do the same.
 
@@ -106,6 +106,7 @@ While XSLT 1.0 used boolean coercion of node sets (e.g., `if ($nodes)`) to test 
 
 ## See also
 
+- [xsl:if](../xsl-if)
 - [empty()](../xpath-empty)
 - [count()](../xpath-count)
 - [one-or-more()](../xpath-one-or-more)

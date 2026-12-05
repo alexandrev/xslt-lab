@@ -112,6 +112,7 @@ In practice, most XPath predicates and `xsl:if/@test` expressions perform an imp
 
 ## See also
 
+- [xsl:if](../xsl-if)
 - [not()](../xpath-not)
 - [true()](../xpath-true)
 - [false()](../xpath-false)

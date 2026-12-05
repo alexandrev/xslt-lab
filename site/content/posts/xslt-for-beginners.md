@@ -97,7 +97,7 @@ Add a predicate to the `apply-templates` call to show only books over 40:
 <xsl:apply-templates select="catalog/book[price > 40]"/>
 ```
 
-Or use `xsl:if` inside the template:
+Or use [`xsl:if`](/blog/xslt/functions/xsl-if/) inside the template:
 
 ```xml
 <xsl:template match="book">

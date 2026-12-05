@@ -103,6 +103,7 @@ The sequence argument may be any XPath expression — a node selection, a functi
 
 ## See also
 
+- [xsl:if](../xsl-if)
 - [exists()](../xpath-exists)
 - [count()](../xpath-count)
 - [zero-or-one()](../xpath-zero-or-one)
