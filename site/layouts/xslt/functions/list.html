@@ -1,7 +1,7 @@
-{{ define "title" }}XSLT &amp; XPath Function Reference — {{ len .Pages }}+ functions with runnable examples | {{ .Site.Title }}{{ end }}
+{{ define "title" }}XSLT Functions: XSLT &amp; XPath reference, {{ len .Pages }}+ with runnable examples | {{ .Site.Title }}{{ end }}
 {{ define "main" }}
 <div class="page-header">
-  <h1>XSLT &amp; XPath Function Reference</h1>
+  <h1>XSLT Functions: XSLT &amp; XPath Reference</h1>
   <p class="lead">Complete reference for {{ len .Pages }}+ XSLT elements and XPath functions across XSLT 1.0, 2.0 and 3.0. Every entry includes the syntax, a plain-English description, and a runnable example you can open directly in the <a href="https://xsltplayground.com/">online XSLT editor</a> — no install needed.</p>
 </div>
 
@@ -20,7 +20,7 @@
 </nav>
 
 <div class="content ref-intro">
-  <p>Looking for how a specific XSLT instruction or XPath function works? This reference covers the <strong>string, numeric, boolean, date, node, sequence, map, array, JSON and higher-order functions</strong> available in each XSLT version, plus every <strong>XSLT element</strong> from <code>xsl:template</code> to <code>xsl:accumulator</code>. Entries marked <em>XSLT 2.0</em> or <em>XSLT 3.0</em> require a processor such as Saxon — exactly what <a href="https://xsltplayground.com/">XSLT Playground</a> runs, so you can verify behaviour before shipping. Hitting an error code instead? See the <a href="/xslt/errors/">XSLT &amp; Saxon error reference</a>.</p>
+  <p>Looking for how a specific XSLT instruction or XPath function works? This reference covers the <strong>string, numeric, boolean, date, node, sequence, map, array, JSON and higher-order functions</strong> available in each XSLT version, plus every <strong>XSLT element</strong> from <code>xsl:template</code> to <code>xsl:accumulator</code>. Entries marked <em>XSLT 2.0</em> or <em>XSLT 3.0</em> require a processor such as Saxon — exactly what <a href="https://xsltplayground.com/">XSLT Playground</a> runs, so you can verify behaviour before shipping. Hitting an error code instead? See the <a href="{{ "xslt/errors/" | relURL }}">XSLT &amp; Saxon error reference</a>.</p>
 </div>
 
 {{ if $elements }}

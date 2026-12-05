@@ -143,7 +143,7 @@ Inside the loop body, `current-group()` returns the sequence of items in the cur
 - `current-group()` is only accessible inside the body of `xsl:for-each-group`.
 - `xsl:sort` applies to the order of **groups**, not to the items within each group. Sort items inside `xsl:for-each select="current-group()"` separately.
 - Multiple grouping keys can be achieved by nesting `xsl:for-each-group` elements.
-- For XSLT 1.0, the equivalent technique is the Muenchian method using `xsl:key` and `generate-id()`. See the [XSLT grouping guide](/posts/xslt-grouping-for-each-group).
+- For XSLT 1.0, the equivalent technique is the Muenchian method using `xsl:key` and `generate-id()`. See the [XSLT grouping guide](/blog/posts/xslt-grouping-for-each-group).
 
 ## See also
 

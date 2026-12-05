@@ -31,7 +31,7 @@ For quick daily tasks, I still open [regex101](https://regex101.com) to debug pa
 ## What this site gives you
 
 - Release notes and product updates.
-- Short guides and a full [XSLT & XPath function reference](/xslt/functions/) that mirror common integration tasks.
+- Short guides and a full [XSLT & XPath function reference](/blog/xslt/functions/) that mirror common integration tasks.
 - Deployment options, including a Helm chart you can point at your own cluster.
 
 Ready to try it? Open [xsltplayground.com](https://xsltplayground.com) and run your next transform right now.

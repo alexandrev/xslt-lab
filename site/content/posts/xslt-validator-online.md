@@ -46,7 +46,7 @@ Validation confirms your stylesheet is *well-formed and internally consistent*. 
 
 None of these are syntax errors, so no validator flags them — you catch them by running the transform against representative input and reading the output (and the trace). Validation narrows the search; it doesn't replace testing.
 
-When a run *does* raise an error, it comes back as a Saxon code like `XPST0017` or `XPTY0004`. Each one has a specific, repeatable fix — see the [XSLT error messages reference](/posts/xslt-common-errors/) for the 17 most common Saxon errors and how to resolve each, and the [XSLT debugging patterns](/posts/xslt-debugging-patterns/) guide for isolating the ones that only show up at runtime.
+When a run *does* raise an error, it comes back as a Saxon code like `XPST0017` or `XPTY0004`. Each one has a specific, repeatable fix — see the [XSLT error messages reference](/blog/posts/xslt-common-errors/) for the 17 most common Saxon errors and how to resolve each, and the [XSLT debugging patterns](/blog/posts/xslt-debugging-patterns/) guide for isolating the ones that only show up at runtime.
 
 ## Validating before deploying to production
 
