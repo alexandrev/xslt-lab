@@ -29,6 +29,14 @@ const ORDERS_XML = `<orders>
   <order id="4" country="DE" total="200.00"/>
 </orders>`;
 
+const LEDGER_XML = `<ledger>
+  <line><fund>GF</fund><category>Salaries</category><account>6100</account><supplier>ADP</supplier><debit>1200.00</debit><credit/></line>
+  <line><fund>GF</fund><category>Salaries</category><account>6100</account><supplier>ADP</supplier><debit>800.00</debit><credit/></line>
+  <line><fund>GF</fund><category>Salaries</category><account>6100</account><supplier>ADP</supplier><debit/><credit>150.00</credit></line>
+  <line><fund>GF</fund><category>Benefits</category><account>6200</account><supplier>Aetna</supplier><debit>430.50</debit><credit/></line>
+  <line><fund>GRANT-7</fund><category>Salaries</category><account>6100</account><supplier>ADP</supplier><debit>500.00</debit><credit/></line>
+</ledger>`;
+
 export const TEMPLATES = [
   {
     id: "xml-to-html",
@@ -82,6 +90,36 @@ export const TEMPLATES = [
   </xsl:template>`,
     ),
     params: [{ name: "input", value: ORDERS_XML, open: true }],
+  },
+  {
+    id: "grouping-multi-key",
+    title: "Group & sum by multiple keys",
+    description: "One row per combination of fields, with separate debit and credit totals — XSLT 2.0.",
+    version: "2.0",
+    // Asked for in user feedback (Dec 2026): sum debit and credit by fund,
+    // category, account and supplier. Empty <debit/>/<credit/> are filtered
+    // out because sum() on "" fails with FORG0001.
+    xslt: sheet(
+      "2.0",
+      `  <xsl:output method="xml" indent="yes"/>
+
+  <xsl:template match="/">
+    <summary>
+      <!-- XSLT 2.0 takes one grouping value: join the fields into one key.
+           In 3.0: group-by="fund, category, account, supplier" composite="yes" -->
+      <xsl:for-each-group select="ledger/line"
+          group-by="string-join((fund, category, account, supplier), '|')">
+        <xsl:variable name="first" select="current-group()[1]"/>
+        <group fund="{$first/fund}" category="{$first/category}"
+               account="{$first/account}" supplier="{$first/supplier}">
+          <debit><xsl:value-of select="format-number(sum(current-group()/debit[. != '']), '0.00')"/></debit>
+          <credit><xsl:value-of select="format-number(sum(current-group()/credit[. != '']), '0.00')"/></credit>
+        </group>
+      </xsl:for-each-group>
+    </summary>
+  </xsl:template>`,
+    ),
+    params: [{ name: "input", value: LEDGER_XML, open: true }],
   },
   {
     id: "xml-to-csv",

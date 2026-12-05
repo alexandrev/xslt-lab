@@ -66,6 +66,71 @@ Groups can be nested. Group orders by country, then within each country by statu
 </xsl:for-each-group>
 ```
 
+## Group and sum by several fields at once
+
+Nesting gives you a tree. When you want one flat row per combination of fields, such as a ledger summary with separate debit and credit totals per fund, spend category, account and supplier, group by all the fields at once.
+
+**Input:**
+```xml
+<ledger>
+  <line><fund>GF</fund><category>Salaries</category><account>6100</account><supplier>ADP</supplier><debit>1200.00</debit><credit/></line>
+  <line><fund>GF</fund><category>Salaries</category><account>6100</account><supplier>ADP</supplier><debit>800.00</debit><credit/></line>
+  <line><fund>GF</fund><category>Salaries</category><account>6100</account><supplier>ADP</supplier><debit/><credit>150.00</credit></line>
+  <line><fund>GF</fund><category>Benefits</category><account>6200</account><supplier>Aetna</supplier><debit>430.50</debit><credit/></line>
+  <line><fund>GRANT-7</fund><category>Salaries</category><account>6100</account><supplier>ADP</supplier><debit>500.00</debit><credit/></line>
+</ledger>
+```
+
+**XSLT 2.0: join the fields into one key.** `group-by` takes a single value in 2.0, so build one string from all the fields with a separator that cannot appear in the data. Read the individual fields back from the first line of the group:
+
+```xml
+<xsl:template match="ledger">
+  <summary>
+    <xsl:for-each-group select="line"
+        group-by="string-join((fund, category, account, supplier), '|')">
+      <xsl:variable name="first" select="current-group()[1]"/>
+      <group fund="{$first/fund}" category="{$first/category}"
+             account="{$first/account}" supplier="{$first/supplier}">
+        <debit><xsl:value-of select="format-number(sum(current-group()/debit[. != '']), '0.00')"/></debit>
+        <credit><xsl:value-of select="format-number(sum(current-group()/credit[. != '']), '0.00')"/></credit>
+      </group>
+    </xsl:for-each-group>
+  </summary>
+</xsl:template>
+```
+
+**XSLT 3.0: a composite key.** With `composite="yes"`, `group-by` accepts a sequence of values, and `current-grouping-key()` returns them in the same order:
+
+```xml
+<xsl:for-each-group select="line"
+    group-by="fund, category, account, supplier" composite="yes">
+  <group fund="{current-grouping-key()[1]}" category="{current-grouping-key()[2]}"
+         account="{current-grouping-key()[3]}" supplier="{current-grouping-key()[4]}">
+    <debit><xsl:value-of select="format-number(sum(current-group()/debit[. != '']), '0.00')"/></debit>
+    <credit><xsl:value-of select="format-number(sum(current-group()/credit[. != '']), '0.00')"/></credit>
+  </group>
+</xsl:for-each-group>
+```
+
+**Output (both versions):**
+```xml
+<summary>
+  <group fund="GF" category="Salaries" account="6100" supplier="ADP">
+    <debit>2000.00</debit><credit>150.00</credit>
+  </group>
+  <group fund="GF" category="Benefits" account="6200" supplier="Aetna">
+    <debit>430.50</debit><credit>0.00</credit>
+  </group>
+  <group fund="GRANT-7" category="Salaries" account="6100" supplier="ADP">
+    <debit>500.00</debit><credit>0.00</credit>
+  </group>
+</summary>
+```
+
+Note the `[. != '']` filter. In ledger exports a line usually has either a debit or a credit, and the other element is empty. `sum()` on an empty element fails with `FORG0001: Cannot convert string "" to double`, so filter the empty ones out before summing. A group with no values at all sums to `0`.
+
+[Open this example in XSLT Playground](https://xsltplayground.com/?template=grouping-multi-key) to run it against your own export.
+
 ## group-adjacent
 
 Groups consecutive nodes that share the same key value. Unlike `group-by`, it starts a new group when the key changes, even if the same key appeared earlier. This is useful for processing structured text or segmented data.
