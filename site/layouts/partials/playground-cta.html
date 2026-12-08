@@ -1,4 +1,4 @@
-{{- if or (eq .Section "posts") (eq .Section "chrome-xslt") -}}
+{{- if and (or (eq .Section "posts") (eq .Section "chrome-xslt")) (not .Params.lang) -}}
 {{- if in .Params.tags "chrome" -}}
 {{- /* The Chrome pages bring in most of the blog's search traffic, but the
        generic box below never reached the banner page (wrong section) and

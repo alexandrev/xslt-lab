@@ -17,6 +17,8 @@ The message reads *"This document cannot be formatted as intended. It uses XSLT,
 
 → [This document cannot be formatted as intended: Chrome's XSLT message](/blog/chrome-xslt/document-cannot-be-formatted/)
 
+→ *In italiano:* [«XSL transformation is not supported by your browser»: come vedere la fattura elettronica](/blog/chrome-xslt/fattura-elettronica-xsl-non-supportato/)
+
 ## "I want the extension that fixes it"
 
 XSLT Polyfill is the free extension Chrome's message points at. How to install it in Chrome, Edge and Firefox, and what it cannot do:

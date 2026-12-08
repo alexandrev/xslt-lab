@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ .Params.lang | default "en" }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,6 +14,14 @@
   <meta name="robots" content="noindex, follow">
   {{- else -}}
   <link rel="canonical" href="{{ .Permalink }}">
+  {{- with .Params.translations }}
+  {{- /* Hand-made hreflang pairs: the blog is monolingual in Hugo terms, with a
+         few translated pages that name their counterpart in front matter. */}}
+  <link rel="alternate" hreflang="{{ $.Params.lang | default "en" }}" href="{{ $.Permalink }}">
+  {{- range $lang, $path := . }}
+  <link rel="alternate" hreflang="{{ $lang }}" href="{{ $path | absURL }}">
+  {{- end }}
+  {{- end }}
   {{- end }}
   <meta property="og:title" content="{{ with .Title }}{{ . }} | {{ end }}{{ .Site.Title }}">
   <meta property="og:description" content="{{ with .Description }}{{ . }}{{ else }}{{ .Site.Params.subtitle }}{{ end }}">
