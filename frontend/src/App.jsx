@@ -8,7 +8,7 @@ import {
   stripParamBlock,
   injectParamBlock,
   addParams,
-  extractParamNames,
+  declaredParamNames,
   setStylesheetVersion,
   detectVersionUpgradeHint,
   findErrorReference,
@@ -17,7 +17,19 @@ import {
   stylesheetErrorLine,
 } from "./lib/workspaceUtils";
 import { templateToWorkspace, findTemplate, STARTER_STYLESHEET } from "./lib/templates";
-import { findUnfinishedExpression, findNotAStylesheet } from "./lib/autoRunGate";
+import {
+  findUnfinishedExpression,
+  findNotAStylesheet,
+  findUnfinishedQuery,
+  findStylesheetAsQuery,
+} from "./lib/autoRunGate";
+import {
+  ALL_VERSIONS,
+  XQUERY_VERSION,
+  isXQuery,
+  looksLikeXQuery,
+  switchWorkspaceLanguage,
+} from "./lib/language";
 import { reviewWorkspace } from "./lib/reviewRules";
 import { diffLines } from "./lib/diffUtils";
 import { encodeCompact, decodeCompact, toSharePayload, fromSharePayload, saveFiddle, loadFiddle } from "./lib/shareLink";
@@ -227,9 +239,11 @@ function cmThemeExt(theme) {
 
 // Static, always-critical extensions derived from options. Kept in a compartment
 // so a rare options change reconfigures in place rather than recreating the view.
-function cmBaseExt(options, editable) {
+// language "xquery" gets a plain-text editor: the bundled CodeMirror has no
+// XQuery mode, and the XML one would mark every query as broken markup.
+function cmBaseExt(options, editable, language) {
   const ext = [
-    xml({ autoCloseTags: editable }),
+    ...(language === "xquery" ? [] : [xml({ autoCloseTags: editable })]),
     history(),
     keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
   ];
@@ -249,8 +263,11 @@ function cmBaseExt(options, editable) {
 
 // The on-demand half: lint + autocomplete + hover docs. Empty until
 // useEditorExtras resolves; only meaningful for editable editors.
-function cmExtrasExt(extras, editable, xsltVersion) {
+function cmExtrasExt(extras, editable, xsltVersion, language) {
   if (!editable || !extras) return [];
+  // The linter is an XML parser and the completions are xsl:* elements;
+  // neither means anything in a query.
+  if (language === "xquery") return [];
   const { autocompletion, hoverTooltip, lintGutter } = extras;
   const ext = [extras.lintExtension, lintGutter()];
   if (xsltVersion) {
@@ -363,7 +380,6 @@ function Editor({
   onFocus,
   onBlur,
   eager,
-  // eslint-disable-next-line no-unused-vars
   language,
   onMount,
   xsltVersion,
@@ -414,8 +430,8 @@ function Editor({
         EditorView.contentAttributes.of({ "aria-label": ariaLabel || "Code editor" }),
         syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
         c.theme.of(cmThemeExt(theme)),
-        c.base.of(cmBaseExt(options, editable)),
-        c.extras.of(cmExtrasExt(extras, editable, xsltVersion)),
+        c.base.of(cmBaseExt(options, editable, language)),
+        c.extras.of(cmExtrasExt(extras, editable, xsltVersion, language)),
         EditorView.updateListener.of((vu) => {
           if (
             vu.docChanged &&
@@ -463,19 +479,19 @@ function Editor({
 
   useEffect(() => {
     viewRef.current?.dispatch({
-      effects: compartments.current.base.reconfigure(cmBaseExt(options, editable)),
+      effects: compartments.current.base.reconfigure(cmBaseExt(options, editable, language)),
     });
     // options is a fresh literal each render; depend on the fields we read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editable, options.lineNumbers, options.wordWrap]);
+  }, [editable, options.lineNumbers, options.wordWrap, language]);
 
   useEffect(() => {
     viewRef.current?.dispatch({
       effects: compartments.current.extras.reconfigure(
-        cmExtrasExt(extras, editable, xsltVersion),
+        cmExtrasExt(extras, editable, xsltVersion, language),
       ),
     });
-  }, [extras, editable, xsltVersion]);
+  }, [extras, editable, xsltVersion, language]);
 
   const style = height ? { height, overflow: "hidden" } : undefined;
   if (!viewReady) {
@@ -621,11 +637,11 @@ export function buildBugReportUrl(version, error, xslt) {
   const body = [
     "## Bug report",
     "",
-    `**XSLT version:** ${version || "default"}`,
+    isXQuery(version) ? "**Language:** XQuery 3.1" : `**XSLT version:** ${version || "default"}`,
     `**Error:** ${error || ""}`,
     "",
-    "**Stylesheet (first 500 chars):**",
-    "```xml",
+    isXQuery(version) ? "**Query (first 500 chars):**" : "**Stylesheet (first 500 chars):**",
+    isXQuery(version) ? "```xquery" : "```xml",
     trimmedXslt,
     "```",
   ].join("\n");
@@ -811,7 +827,7 @@ export default function App() {
   const urlVersion = (() => {
     try {
       const v = new URLSearchParams(window.location.search).get("v");
-      return ["1.0", "2.0", "3.0"].includes(v) ? v : null;
+      return ALL_VERSIONS.includes(v) ? v : null;
     } catch { return null; }
   })();
   if (urlPreload || urlVersion) {
@@ -844,6 +860,9 @@ export default function App() {
         xslt: tab.xslt,
         version: tab.version,
         name: tab.name,
+        // The text set aside by the last XSLT/XQuery switch, so switching
+        // back still finds it after a reload.
+        ...(typeof tab.parked === "string" ? { parked: tab.parked } : {}),
       });
     });
     if (initialTabs.length > MAX_WORKSPACES) {
@@ -853,7 +872,10 @@ export default function App() {
     if (urlVersion) {
       initialTabs = initialTabs.map((tab, i) =>
         i === 0
-          ? { ...tab, version: urlVersion, xslt: setStylesheetVersion(tab.xslt, urlVersion) }
+          ? switchWorkspaceLanguage(tab, urlVersion, {
+              setVersion: setStylesheetVersion,
+              starterStylesheet: STARTER_STYLESHEET,
+            })
           : tab
       );
     }
@@ -1233,6 +1255,7 @@ export default function App() {
   }, []);
 
   const activeTab = tabs.find((t) => t.id === active) || tabs[0];
+  const activeIsXQuery = isXQuery(activeTab?.version);
   const primaryInput = activeTab.params[0];
   const namedParamCount = Math.max(activeTab.params.length - 1, 0);
   const activeStatus = activeTab
@@ -1657,7 +1680,10 @@ export default function App() {
   }, [traceEntries, traceText, showRawTrace]);
 
   const syncParams = useCallback(() => {
-    const names = extractParamNames(injectParamBlock(activeTab.xslt, activeTab.params));
+    const names = declaredParamNames(
+      injectParamBlock(activeTab.xslt, activeTab.params, activeTab.version),
+      activeTab.version,
+    );
     setTabs((tabs) =>
       tabs.map((t) => {
         if (t.id !== active) return t;
@@ -1686,7 +1712,7 @@ export default function App() {
         return changed ? { ...t, params: [primary, ...named] } : t;
       }),
     );
-  }, [active, activeTab.xslt]);
+  }, [active, activeTab.xslt, activeTab.version]);
 
   const handleAddWorkspace = useCallback(() => {
     setTabs((current) => {
@@ -1845,7 +1871,12 @@ export default function App() {
     updateWorkspaceStatus(tabId, (prev) => ({ ...prev, isRunning: true }));
     const paramObj = {};
     p.forEach((pr) => {
-      if (pr.name) paramObj[pr.name] = pr.value;
+      if (!pr.name) return;
+      // A query's external variable can carry its own default
+      // (`external := "ES"`), and an empty row would override it with "".
+      // Left out, the default applies, or Saxon says no value was supplied.
+      if (isXQuery(ver) && pr.value === "") return;
+      paramObj[pr.name] = pr.value;
     });
     const clientStart = performance.now();
     try {
@@ -1857,7 +1888,7 @@ export default function App() {
           xslt: xsltText,
           version: ver,
           parameters: paramObj,
-          trace: traceEnabled,
+          trace: traceEnabled && !isXQuery(ver),
         }),
       });
       if (stale()) return;
@@ -1977,7 +2008,7 @@ export default function App() {
 
   useEffect(() => {
     if (!activeTab || !autoRunReady) return;
-    const xsltText = injectParamBlock(activeTab.xslt, activeTab.params);
+    const xsltText = injectParamBlock(activeTab.xslt, activeTab.params, activeTab.version);
 
     // Don't spend a round-trip on a document that is merely half-written. The
     // editor re-runs as the user types, so without this roughly half of all
@@ -1985,7 +2016,10 @@ export default function App() {
     // inflate the metrics and flash failures at someone who is still typing.
     // The parse error we can produce locally is the same information, sooner.
     if (forcedTextRef.current !== xsltText) {
-      const badXslt = checkWellFormed(xsltText);
+      // A query is not XML, so for XQuery only the input documents have to
+      // parse, and the stylesheet checks below give way to the query ones.
+      const query = isXQuery(activeTab.version);
+      const badXslt = query ? null : checkWellFormed(xsltText);
       const badInput = badXslt
         ? null
         : (activeTab.params || [])
@@ -2013,7 +2047,9 @@ export default function App() {
       // Well-formed XML that is not a stylesheet at all — an input document
       // pasted into this pane — parses fine and cannot compile either. It was
       // the most common error in production, once per keystroke.
-      const notStylesheet = findNotAStylesheet(xsltText);
+      const notStylesheet = query
+        ? findStylesheetAsQuery(xsltText)
+        : findNotAStylesheet(xsltText);
       if (notStylesheet) {
         const text = `${notStylesheet.message}.`;
         updateWorkspaceStatus(activeTab.id, (prev) => ({
@@ -2032,7 +2068,9 @@ export default function App() {
       // it used to go to the backend anyway — most of what survived the check
       // above is exactly that. Same deal: reported here, nothing sent, and the
       // explicit run always wins.
-      const unfinished = findUnfinishedExpression(xsltText);
+      const unfinished = query
+        ? findUnfinishedQuery(xsltText)
+        : findUnfinishedExpression(xsltText);
       if (unfinished) {
         const text = `Still being typed? ${unfinished.message}.`;
         updateWorkspaceStatus(activeTab.id, (prev) => ({
@@ -2661,21 +2699,25 @@ export default function App() {
                 setTabs((tabs) =>
                   tabs.map((t) =>
                     t.id === active
-                      ? {
-                          ...t,
-                          version: e.target.value,
-                          xslt: setStylesheetVersion(t.xslt, e.target.value),
-                        }
+                      ? switchWorkspaceLanguage(t, e.target.value, {
+                          setVersion: setStylesheetVersion,
+                          starterStylesheet: STARTER_STYLESHEET,
+                        })
                       : t,
                   ),
                 )
               }
-              aria-label="XSLT version"
+              aria-label="Language and version"
             >
               <option value="1.0">XSLT 1.0</option>
               <option value="2.0">XSLT 2.0</option>
               <option value="3.0">XSLT 3.0</option>
+              <option value={XQUERY_VERSION}>XQuery 3.1</option>
             </select>
+            {/* The trace hooks Saxon's XSLT compiler and the formatter is an
+                XML formatter; neither applies to a query. */}
+            {!activeIsXQuery && (
+            <>
             <label className="trace-toggle">
               <input
                 type="checkbox"
@@ -2693,7 +2735,7 @@ export default function App() {
                 try {
                   const { default: formatXML } = await import("xml-formatter");
                   const formatted = formatXML(
-                    injectParamBlock(activeTab.xslt, activeTab.params),
+                    injectParamBlock(activeTab.xslt, activeTab.params, activeTab.version),
                     { indentation: "  ", collapseContent: true },
                   );
                   const stripped = stripParamBlock(formatted);
@@ -2708,6 +2750,8 @@ export default function App() {
             >
               <Icon name="sparkles" />
             </button>
+            </>
+            )}
             {xsltBeforeFormat !== null && (
               <button
                 className="icon-button"
@@ -2777,21 +2821,21 @@ export default function App() {
             <div className="right-actions">
               <label
                 className="icon-button file-label"
-                aria-label="Upload stylesheet"
-                title="Upload stylesheet"
+                aria-label={activeIsXQuery ? "Upload query" : "Upload stylesheet"}
+                title={activeIsXQuery ? "Upload query" : "Upload stylesheet"}
               >
                 <Icon name="upload" />
                 <input
                   type="file"
-                  accept=".xsl,.xslt"
+                  accept={activeIsXQuery ? ".xq,.xquery,.xqy,.xql" : ".xsl,.xslt"}
                   className="file-input"
-                  aria-label="Upload stylesheet file"
+                  aria-label={activeIsXQuery ? "Upload query file" : "Upload stylesheet file"}
                   onChange={(e) =>
                     loadFile(e, (t) =>
                       setTabs((tabs) =>
                         tabs.map((tab) =>
                           tab.id === active
-                            ? { ...tab, xslt: stripParamBlock(t), params: addParams(t,tab) }
+                            ? { ...tab, xslt: stripParamBlock(t, tab.version), params: addParams(t,tab) }
                             : tab,
                         ),
                       )
@@ -2801,12 +2845,12 @@ export default function App() {
               </label>
               <button
                 className="icon-button"
-                aria-label="Download stylesheet"
-                title="Download stylesheet"
+                aria-label={activeIsXQuery ? "Download query" : "Download stylesheet"}
+                title={activeIsXQuery ? "Download query" : "Download stylesheet"}
                 onClick={() =>
                   download(
-                    injectParamBlock(activeTab.xslt, activeTab.params),
-                    "transform.xsl",
+                    injectParamBlock(activeTab.xslt, activeTab.params, activeTab.version),
+                    activeIsXQuery ? "query.xq" : "transform.xsl",
                   )
                 }
               >
@@ -2817,10 +2861,10 @@ export default function App() {
           <div className="editor-split">
             <div className="xslt-editor-wrap">
               <Editor
-                ariaLabel="XSLT stylesheet"
+                ariaLabel={activeIsXQuery ? "XQuery query" : "XSLT stylesheet"}
                 eager
                 height="100%"
-                language="xml"
+                language={activeIsXQuery ? "xquery" : "xml"}
                 theme={editorTheme}
                 wrapperProps={{
                   onDragOver: (e) => e.preventDefault(),
@@ -2828,17 +2872,17 @@ export default function App() {
                     handleDrop(e, (t) =>
                       setTabs((tabs) =>
                         tabs.map((tab) =>
-                          tab.id === active ? { ...tab, xslt: stripParamBlock(t), params: addParams(t,tab) } : tab,
+                          tab.id === active ? { ...tab, xslt: stripParamBlock(t, tab.version), params: addParams(t,tab) } : tab,
                         ),
                       ),
                     ),
                 }}
-                value={injectParamBlock(activeTab.xslt, activeTab.params)}
+                value={injectParamBlock(activeTab.xslt, activeTab.params, activeTab.version)}
                 onMount={(view) => (xsltEditorRef.current = view)}
                 onChange={(v) =>
                   setTabs((tabs) =>
                     tabs.map((tab) =>
-                      tab.id === active ? { ...tab, xslt: stripParamBlock(v || ""), params: addParams(v,tab) } : tab,
+                      tab.id === active ? { ...tab, xslt: stripParamBlock(v || "", tab.version), params: addParams(v,tab) } : tab,
                     ),
                   )
                 }
@@ -2847,7 +2891,7 @@ export default function App() {
                 xsltVersion={activeTab.version}
               />
             </div>
-            {traceEnabled && (
+            {traceEnabled && !activeIsXQuery && (
               <div className="trace-panel" style={{ width: traceCollapsed ? '2rem' : '30%' }}>
                 <div className="trace-header" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <button
@@ -3096,6 +3140,7 @@ export default function App() {
                     forcedTextRef.current = injectParamBlock(
                       activeTab.xslt,
                       activeTab.params,
+                      activeTab.version,
                     );
                     setForceRun((n) => n + 1);
                   }}
@@ -3104,7 +3149,35 @@ export default function App() {
                 </button>
               </p>
             )}
-            {needsStylesheetReset(activeTab.xslt) && (
+            {!activeIsXQuery && looksLikeXQuery(activeTab.xslt) && (
+              <p className="error-doc-hint">
+                💡 This looks like an XQuery query, not an XSLT stylesheet.{" "}
+                <button
+                  type="button"
+                  className="error-hint-switch"
+                  onClick={() => {
+                    setTabs((tabs) =>
+                      tabs.map((t) =>
+                        t.id === active
+                          ? switchWorkspaceLanguage(t, XQUERY_VERSION, {
+                              setVersion: setStylesheetVersion,
+                              starterStylesheet: STARTER_STYLESHEET,
+                            })
+                          : t,
+                      ),
+                    );
+                    window.gtag?.("event", "switch_to_xquery_hint", {
+                      event_category: "engagement",
+                      from_version: activeTab?.version,
+                    });
+                  }}
+                >
+                  Run it as XQuery 3.1
+                </button>
+              </p>
+            )}
+            {/* Offering the starter stylesheet would throw away a query. */}
+            {!activeIsXQuery && !looksLikeXQuery(activeTab.xslt) && needsStylesheetReset(activeTab.xslt) && (
               <p className="error-doc-hint">
                 💡 The stylesheet is empty, incomplete, or not a stylesheet at
                 all, so there is nothing to compile.{" "}

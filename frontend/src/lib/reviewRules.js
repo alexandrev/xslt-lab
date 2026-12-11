@@ -1,3 +1,5 @@
+import { isXQuery } from "./language";
+
 // Cross-checks between the stylesheet and the input document.
 //
 // These are deliberately *facts*, not style opinions: each one describes a
@@ -170,6 +172,9 @@ const RULES = [checkDefaultNamespace, checkVersionMismatch];
  * stylesheet and the input document; an empty array means nothing to say.
  */
 export function reviewWorkspace({ xslt, inputXml, version = "1.0" }) {
+  // Every rule reads a stylesheet. A query is not one, even when it happens to
+  // be a single element constructor that parses as XML.
+  if (isXQuery(version)) return [];
   const stylesheetDoc = parseXml(xslt);
   // A stylesheet that doesn't parse is already reported by the editor's linter.
   if (!stylesheetDoc) return [];

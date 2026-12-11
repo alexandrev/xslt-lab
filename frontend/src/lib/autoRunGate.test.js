@@ -162,7 +162,9 @@ describe("findUnfinishedExpression", () => {
     // The strongest guard against a false positive: if the gate would hold back
     // the starter document or any gallery template, it is wrong.
     expect(findUnfinishedExpression(STARTER_STYLESHEET)).toBeNull();
-    for (const template of TEMPLATES) {
+    // XQuery templates are not stylesheets; language.test.js runs them
+    // through the query gate instead.
+    for (const template of TEMPLATES.filter((t) => t.version !== "xquery-3.1")) {
       expect(
         findUnfinishedExpression(template.xslt),
         `template ${template.id} must run`,

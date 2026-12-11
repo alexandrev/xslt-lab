@@ -125,7 +125,7 @@ describe("auto-run", () => {
 
     // Three edits in quick succession, as when typing. Each one changes the
     // workspace and schedules a run; only the last should reach the backend.
-    const select = screen.getByLabelText("XSLT version");
+    const select = screen.getByLabelText("Language and version");
     fireEvent.change(select, { target: { value: "2.0" } });
     fireEvent.change(select, { target: { value: "3.0" } });
     fireEvent.change(select, { target: { value: "2.0" } });
@@ -203,7 +203,7 @@ describe("version selector", () => {
     render(<App />);
     fireEvent.pointerDown(window);
     await waitFor(() => expect(fetch).toHaveBeenCalled(), { timeout: 3000 });
-    const select = screen.getByRole("combobox", { name: /xslt version/i });
+    const select = screen.getByRole("combobox", { name: /language and version/i });
     const options = Array.from(select.querySelectorAll("option")).map(
       (o) => o.value,
     );
@@ -216,7 +216,7 @@ describe("version selector", () => {
     render(<App />);
     fireEvent.pointerDown(window);
     await waitFor(() => expect(fetch).toHaveBeenCalled(), { timeout: 3000 });
-    const select = screen.getByRole("combobox", { name: /xslt version/i });
+    const select = screen.getByRole("combobox", { name: /language and version/i });
     fireEvent.change(select, { target: { value: "3.0" } });
     expect(select.value).toBe("3.0");
   });

@@ -1,4 +1,5 @@
 import { TEMPLATES } from "../lib/templates";
+import { versionLabel } from "../lib/language";
 
 export default function TemplateGallery({ onPick, onClose }) {
   return (
@@ -31,7 +32,7 @@ export default function TemplateGallery({ onPick, onClose }) {
             <li key={t.id}>
               <button type="button" onClick={() => onPick(t)}>
                 <span className="template-title">{t.title}</span>
-                <span className="template-version">XSLT {t.version}</span>
+                <span className="template-version">{versionLabel(t.version)}</span>
                 <span className="template-description">{t.description}</span>
               </button>
             </li>

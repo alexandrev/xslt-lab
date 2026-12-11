@@ -1,4 +1,5 @@
 import { findNotAStylesheet, XPATH_ATTRS, XSLT_NS } from "./autoRunGate";
+import { isXQuery, XSLT_VERSIONS, extractXQueryExternalNames } from "./language";
 const PARAM_START = "<!--PARAMS_START-->";
 const PARAM_END = "<!--PARAMS_END-->";
 
@@ -33,7 +34,10 @@ export function parseErrorLines(txt) {
   return lines;
 }
 
-export function stripParamBlock(text) {
+// The parameter block is a stylesheet construct. A query is left exactly as
+// typed, even when it builds an <xsl:stylesheet> as its output.
+export function stripParamBlock(text, version) {
+  if (isXQuery(version)) return text;
   const start = text.indexOf(PARAM_START);
   const end = text.indexOf(PARAM_END);
   let result = text;
@@ -67,7 +71,8 @@ export function getParamBlock(text) {
   return text;
 }
 
-export function injectParamBlock(text, params) {
+export function injectParamBlock(text, params, version) {
+  if (isXQuery(version)) return text;
   const clean = stripParamBlock(text);
   const match = clean.match(/<xsl:stylesheet[^>]*>/);
   if (!match) return clean;
@@ -109,14 +114,22 @@ function collectParamNames(fragment) {
   return Array.from(names);
 }
 
+// The parameter names the editor text declares: xsl:param for a stylesheet,
+// `declare variable $x external` for a query.
+export function declaredParamNames(text, version) {
+  return isXQuery(version) ? extractXQueryExternalNames(text) : extractParamNames(text);
+}
+
 export function addParams(text, tab) {
-  const extractedParams = extractParamNames(text);
+  const extractedParams = declaredParamNames(text, tab.version);
   const existingNames = new Set(tab.params.map((p) => p.name));
   const newParams = [...tab.params];
 
   extractedParams.forEach((name) => {
     if (!existingNames.has(name)) {
-      newParams.push({ name, value: "<root/>", open: false });
+      // A query's variable is usually a string, and an empty row is not sent,
+      // so its default (if any) applies until a value is typed.
+      newParams.push({ name, value: isXQuery(tab.version) ? "" : "<root/>", open: false });
     }
   });
 
@@ -124,6 +137,9 @@ export function addParams(text, tab) {
 }
 
 export function setStylesheetVersion(text, version) {
+  // Only XSLT versions belong in a version attribute. XQuery has none to set,
+  // and writing version="xquery-3.1" into a stylesheet would break it.
+  if (!XSLT_VERSIONS.includes(version)) return text;
   const regex = /<xsl:stylesheet\b([^>]*)>/;
   const match = text.match(regex);
   if (!match) return text;
@@ -269,6 +285,8 @@ export function detectTooNewSyntax(xslt, currentVersion) {
 
 export function detectVersionUpgradeHint(errorText, currentVersion, xslt) {
   if (!errorText || !currentVersion) return null;
+  // Every function above exists in XQuery 3.1; there is nothing to upgrade to.
+  if (isXQuery(currentVersion)) return null;
   const cur = parseFloat(currentVersion);
   if (!Number.isFinite(cur)) return null;
   // map:*/array:* constructors are XSLT 3.0 (require the call form to avoid noise).

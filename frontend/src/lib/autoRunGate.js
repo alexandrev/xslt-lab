@@ -308,3 +308,64 @@ export function findNotAStylesheet(xslt) {
     message: `<${root.nodeName}> is not a stylesheet: its root element does not declare the XSLT namespace (xmlns:xsl="${XSLT_NS}")`,
   };
 }
+
+// ── XQuery ───────────────────────────────────────────────────────────────────
+// A query is not XML, so none of the checks above apply to it: the
+// well-formedness gate would stop every query ever written. What is left is
+// the part of the mid-keystroke problem that is provable without a parser: an
+// empty query, a comment that is still open, or a query whose last token cannot
+// end an expression. Brackets are not counted: inside element constructors the
+// text is literal (the apostrophe in "don't" would look like an open string),
+// and a wrong guess would hold back a query that is fine. As with the XSLT
+// checks, this only holds back the automatic run, never an explicit one.
+
+// Unlike the XPath list above there is no "<" or ">": a query ending in
+// `</summary>` is a finished element constructor. "/" is handled on its own.
+const QUERY_TRAILING_SYMBOLS = [
+  "//", "[", "(", "{", ",", "@", "$", ":=", "=", "!=", "<=", ">=", "+", "|", "!",
+];
+const QUERY_TRAILING_WORDS = [
+  ...TRAILING_WORDS,
+  "where", "let", "for", "by", "ascending", "descending", "collation",
+  "union", "intersect", "except", "at",
+];
+
+// Returns { message } when the query is provably unfinished, else null.
+export function findUnfinishedQuery(query) {
+  const text = (query || "").trim();
+  if (!text) return { message: "The query is empty" };
+  const opens = (text.match(/\(:/g) || []).length;
+  const closes = (text.match(/:\)/g) || []).length;
+  if (opens > closes) return { message: "A (: comment is still open" };
+  // Judge the code, not a trailing "(: note :)".
+  const code = text.replace(/\(:[\s\S]*?:\)/g, " ").trim();
+  if (!code) return { message: "The query has only comments so far" };
+  if (code.endsWith("/") && code !== "/" && !code.endsWith("//")) {
+    const before = code.slice(0, -1);
+    // Inside a tag that is still being typed ("<a/") the "/" is not a path.
+    if (!/<[^<>]*$/.test(before)) return { message: 'The query stops at "/"' };
+  }
+  for (const token of QUERY_TRAILING_SYMBOLS) {
+    if (code.endsWith(token)) return { message: `The query stops at "${token}"` };
+  }
+  const words = code.split(/\s+/);
+  const last = words[words.length - 1];
+  if (words.length > 1 && QUERY_TRAILING_WORDS.includes(last)) {
+    return { message: `The query stops at "${last}"` };
+  }
+  return null;
+}
+
+// An XSLT stylesheet is a valid XQuery (a direct element constructor), so run
+// as a query it "succeeds" by printing itself back, which is never what anyone
+// meant. Held back from the automatic run with a pointer to the version menu.
+export function findStylesheetAsQuery(query) {
+  const text = (query || "").replace(/^\s*(?:<\?[\s\S]*?\?>\s*|<!--[\s\S]*?-->\s*)*/, "");
+  if (!text.startsWith("<")) return null;
+  const rootTag = text.match(/^<[^>]*>/);
+  if (!rootTag || !rootTag[0].includes(XSLT_NS)) return null;
+  return {
+    message:
+      "This is an XSLT stylesheet, but XQuery 3.1 is selected: run as a query it would only print itself back. Pick an XSLT version in the menu",
+  };
+}

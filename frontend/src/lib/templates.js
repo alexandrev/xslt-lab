@@ -237,6 +237,26 @@ export const TEMPLATES = [
 </xsl:stylesheet>`,
     params: [{ name: "input", value: ORDERS_XML, open: true }],
   },
+  {
+    // Not a stylesheet: the editor text is a query, run by Saxon's XQuery
+    // compiler. The /xquery-tester/ landing links here.
+    id: "xquery",
+    title: "XQuery 3.1: query an XML document",
+    description: "A FLWOR query that groups and totals the input, run as XQuery 3.1.",
+    version: "xquery-3.1",
+    xslt: `xquery version "3.1";
+
+(: The input XML is the context item: //order finds every order in it. :)
+let $orders := //order
+return
+  <report orders="{count($orders)}" total="{sum($orders/@total)}">{
+    for $country in distinct-values($orders/@country)
+    let $mine := $orders[@country = $country]
+    order by sum($mine/@total) descending
+    return <country code="{$country}" orders="{count($mine)}" total="{sum($mine/@total)}"/>
+  }</report>`,
+    params: [{ name: "input", value: ORDERS_XML, open: true }],
+  },
 ];
 
 export function findTemplate(id) {
