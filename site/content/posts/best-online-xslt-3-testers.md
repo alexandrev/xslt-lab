@@ -37,6 +37,8 @@ If your goal is to reproduce what your **production** stylesheet will do, a tool
 Runs XSLT 1.0, 2.0 and 3.0 on a real **Saxon HE 12.9** backend. Its main strengths are aimed at real integration work: you can pass **multiple XML inputs as named parameters**, inspect an **execution trace** to debug step by step, and get **exact line-number error messages** straight from Saxon. It keeps up to three independent workspaces and lets you export/import them as JSON to share a setup. No account, no signup. Best for: testing or debugging stylesheets the way they will run in production (SAP, MuleSoft, Tibco, IBM-style middleware). → [xsltplayground.com](https://xsltplayground.com)
 
 ### XSLT Fiddle
+**Update, 11 December 2026:** the original XSLT Fiddle is offline after reaching its database quota. Its author's replacements, and where else to go, are in [XSLT Fiddle is offline: where to run XSLT now](/blog/posts/xslt-fiddle-alternative/).
+
 A capable, developer-focused fiddle that supports XSLT 3.0 and lets you **choose the engine** (Saxon-JS 2, or Saxon 12 HE Java). Great when you specifically want to test against a particular Saxon build or share a minimal reproduction. The interface is deliberately bare-bones.
 
 ### LinangData XSLT Tester
