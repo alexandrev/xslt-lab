@@ -71,7 +71,24 @@ firebase:
 
 storage:
   enabled: true
+  # Prefer existingSecret: the URL carries the database password.
   databaseUrl: postgres://postgres:postgres@db/xslt?sslmode=disable
+  # Name of a Secret holding the URL; when set, databaseUrl is ignored.
+  existingSecret: ""
+  existingSecretKey: DATABASE_URL
+
+# Egress allow-list for the backend pods: DNS plus the listed TCP
+# destinations (the database, and http/https for doc() and unparsed-text()).
+# Off by default: it only takes effect with a CNI that enforces
+# NetworkPolicy, which Flannel on its own does not.
+networkPolicy:
+  enabled: false
+  egress:
+    - cidr: 192.168.1.29/32
+      ports: [5432]
+  # doc()/unparsed-text() over http(s) to the internet; the private ranges
+  # are excluded so stylesheets cannot reach other homelab services.
+  allowPublicHttp: true
 
 frontend:
   # URL used by the frontend to reach the backend. Defaults to the

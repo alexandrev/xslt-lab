@@ -16,6 +16,7 @@ spec:
         {{- include "xslt-playground.selectorLabels" . | nindent 8 }}
         component: frontend
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: frontend
           image: "{{ .Values.image.frontend.repository }}:{{ .Values.image.frontend.tag }}"

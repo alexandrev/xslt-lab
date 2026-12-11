@@ -16,6 +16,9 @@ spec:
         {{- include "xslt-playground.selectorLabels" . | nindent 8 }}
         component: backend
     spec:
+      # The backend never talks to the Kubernetes API, and it runs stylesheets
+      # from anyone: do not hand it a service account token.
+      automountServiceAccountToken: false
       containers:
         - name: backend
           image: "{{ .Values.image.backend.repository }}:{{ .Values.image.backend.tag }}"
@@ -27,7 +30,14 @@ spec:
 {{- end }}
 {{- if .Values.storage.enabled }}
             - name: DATABASE_URL
+{{- if .Values.storage.existingSecret }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.storage.existingSecret }}
+                  key: {{ .Values.storage.existingSecretKey | default "DATABASE_URL" }}
+{{- else }}
               value: {{ .Values.storage.databaseUrl | quote }}
+{{- end }}
 {{- else }}
             - name: DISABLE_DATABASE
               value: "true"
