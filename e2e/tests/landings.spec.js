@@ -3,7 +3,7 @@
 import { test, expect } from "@playwright/test";
 import { isolate, direct } from "./helpers.js";
 
-for (const name of ["xpath-tester", "xslt-2-0", "xslt-3-0", "xml-to-json", "xslt-validator", "xslt-viewer"]) {
+for (const name of ["xpath-tester", "xquery-tester", "xslt-2-0", "xslt-3-0", "xml-to-json", "xslt-validator", "xslt-viewer"]) {
   test(`/${name} redirects to its trailing-slash URL`, async ({ request, baseURL }) => {
     const res = await request.get(direct(`${baseURL}/${name}`), { maxRedirects: 0 });
     expect(res.status()).toBe(301);

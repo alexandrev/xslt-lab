@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XQuery Tester Online — Run XQuery 3.1 on Saxon | XSLT Playground</title>
+  <meta name="description" content="Run XQuery 3.1 online against your own XML. A free XQuery evaluator on Saxon HE 12.9: FLWOR expressions, external variables, XML, text or JSON output. No install." />
+  <link rel="canonical" href="https://xsltplayground.com/xquery-tester/" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <meta property="og:title" content="XQuery Tester Online — Run XQuery 3.1 on Saxon" />
+  <meta property="og:description" content="Run XQuery 3.1 queries against your own XML with Saxon HE 12.9. FLWOR, external variables, XML or JSON output. Free, no install." />
+  <meta property="og:url" content="https://xsltplayground.com/xquery-tester/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://xsltplayground.com/og-image.png" />
+  <script type="application/ld+json">
+  [
+    {
+      "@context": "https://schema.org",
+      "@type": ["WebApplication", "SoftwareApplication"],
+      "name": "XQuery Tester Online",
+      "url": "https://xsltplayground.com/xquery-tester/",
+      "description": "Free online XQuery tester and evaluator powered by Saxon HE 12.9. Run XQuery 3.1 queries against your own XML, with external variables and XML, text or JSON output.",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Any",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "XSLT Online", "item": "https://xsltplayground.com/" },
+        { "@type": "ListItem", "position": 2, "name": "XQuery Tester Online", "item": "https://xsltplayground.com/xquery-tester/" }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do I run an XQuery online?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open the editor, choose XQuery 3.1 in the version menu, type the query in the main editor and paste your XML into the Input XML panel. The input document is the context item, so a path such as //order starts from it. The query runs on Saxon HE 12.9 a moment after you stop typing, or when you press Run."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which XQuery version is supported?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "XQuery 3.1, as implemented by Saxon HE 12.9: FLWOR expressions with group by, order by and window clauses, maps and arrays, higher-order functions and the JSON functions. XQuery Update and schema-aware queries are not available, because they need Saxon PE or EE."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I pass an external variable to the query?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Declare it with declare variable $name external; and the editor adds a parameter row with that name. A value that starts with < is passed as an XML document, anything else as a string. Leave the row empty and the variable's default applies, if it declares one."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is the online XQuery tester free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. There is no account and nothing to install, and a workspace can be shared with a single link."
+          }
+        }
+      ]
+    }
+  ]
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; color: #21426c; background: #f5f7fb; }
+    a { color: #2563eb; }
+    header {
+      background: #21426c;
+      color: #fff;
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    header img { width: 28px; height: 28px; }
+    header a { color: #fff; text-decoration: none; font-weight: 700; font-size: 1rem; }
+    header nav { margin-left: auto; display: flex; gap: 1.25rem; font-size: 0.9rem; }
+    header nav a { color: #c8d8f0; font-weight: 400; }
+    .hero {
+      background: linear-gradient(135deg, #21426c 0%, #1e5fa8 100%);
+      color: #fff;
+      padding: 3.5rem 1.5rem 3rem;
+      text-align: center;
+    }
+    .hero h1 { font-size: 2.2rem; margin: 0 0 1rem; }
+    .hero p { color: #fff; font-size: 1.15rem; opacity: 0.9; max-width: 640px; margin: 0 auto 2rem; }
+    .cta-btn {
+      display: inline-block;
+      background: #fff;
+      color: #21426c;
+      font-weight: 700;
+      padding: 0.85rem 2rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 1.05rem;
+      transition: background 0.2s;
+    }
+    .cta-btn:hover { background: #e8f0fe; }
+    .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 20px;
+      padding: 0.2rem 0.8rem;
+      font-size: 0.82rem;
+      margin-bottom: 1rem;
+    }
+    main { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+    h2 { font-size: 1.4rem; margin: 2.5rem 0 0.6rem; color: #1a365d; }
+    h3 { font-size: 1.1rem; margin: 2rem 0 0.4rem; color: #21426c; }
+    p { line-height: 1.75; color: #374151; }
+    ul, ol { color: #374151; line-height: 1.75; padding-left: 1.5rem; }
+    li { margin-bottom: 0.4rem; }
+    code { background: #eef2ff; padding: 0.1em 0.35em; border-radius: 3px; font-size: 0.9em; }
+    pre { background: #1e293b; color: #e2e8f0; padding: 1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+    pre code { background: none; padding: 0; color: inherit; font-size: 0.86rem; }
+    .open-link { font-weight: 700; }
+    dl dt { font-weight: 700; margin-top: 1.4rem; color: #21426c; }
+    dl dd { margin: 0.25rem 0 0; color: #374151; line-height: 1.7; }
+    .nav-versions { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+    .nav-versions a {
+      padding: 0.5rem 1.2rem;
+      border: 2px solid #21426c;
+      border-radius: 6px;
+      text-decoration: none;
+      color: #21426c;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .nav-versions a.active { background: #21426c; color: #fff; }
+    .callout {
+      background: #eff6ff;
+      border-left: 4px solid #2563eb;
+      padding: 1rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1.5rem 0;
+    }
+    .callout strong { color: #1d4ed8; }
+    footer {
+      background: #21426c;
+      color: #c8d8f0;
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.88rem;
+    }
+    footer p { color: #c8d8f0; margin: 0; }
+    footer a { color: #93c5fd; }
+    .ea-slot {
+      margin: 0 0 1.5rem;
+      min-height: 90px;
+    }
+    .ea-slot .ethical-ad { max-width: 100%; }
+  </style>
+  <script async src="https://media.ethicalads.io/media/client/ethicalads.min.js"></script>
+  <!-- Umami: self-hosted, cookieless. The landing pages had no analytics at
+       all, so their traffic was invisible outside Search Console. -->
+  <script defer src="https://umami.alexandre-vazquez.cloud/script.js" data-website-id="043e327b-723e-4efd-9ac9-46589219c706"></script>
+</head>
+<body>
+  <header>
+    <img src="/logo.svg" alt="XSLT Playground logo" />
+    <a href="/?utm_source=xsltplayground&amp;utm_medium=landing&amp;utm_campaign=xquery-tester">XSLT Playground</a>
+    <nav>
+      <a href="/?utm_source=xsltplayground&amp;utm_medium=landing&amp;utm_campaign=xquery-tester">Editor</a>
+      <a href="/xslt-3-0/">XSLT 3.0</a>
+      <a href="/xpath-tester/">XPath</a>
+      <a href="https://xsltplayground.com/blog/">Blog</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div class="badge">Powered by Saxon HE 12.9</div>
+    <h1>XQuery Tester Online</h1>
+    <p>Run XQuery 3.1 against your own XML and see the result as you type. The query runs on Saxon HE 12.9 on the server; nothing to install, no account.</p>
+    <a class="cta-btn" href="https://xsltplayground.com/?template=xquery&amp;utm_source=xsltplayground&amp;utm_medium=landing&amp;utm_campaign=xquery-tester">Open the XQuery Tester →</a>
+  </div>
+
+  <main>
+    <div class="nav-versions">
+      <a href="/?utm_source=xsltplayground&amp;utm_medium=landing&amp;utm_campaign=xquery-tester">Editor</a>
+      <a href="/xslt-2-0/">XSLT 2.0</a>
+      <a href="/xslt-3-0/">XSLT 3.0</a>
+      <a href="/xpath-tester/">XPath Tester</a>
+      <a href="/xquery-tester/" class="active">XQuery Tester</a>
+      <a href="/xml-to-json/">XML → JSON</a>
+    </div>
+
+    <!-- One EthicalAds unit: their policy allows a single ad per page, above or
+         below the main content but never inside it. Sits above the fold, after
+         the nav and before the first section. -->
+    <div class="ea-slot">
+      <div class="ethical-ad" data-ea-publisher="xsltplaygroundcom" data-ea-campaign-types="paid|publisher-house" data-ea-type="image"></div>
+    </div>
+
+    <h2>What is XQuery?</h2>
+    <p>
+      XQuery is a query language for XML. It is built on XPath: every XPath expression is a valid
+      query, and XQuery adds what XPath lacks for producing results, chiefly FLWOR expressions
+      (<code>for</code>, <code>let</code>, <code>where</code>, <code>order by</code>, <code>return</code>)
+      and element constructors that build new XML directly in the query text. XQuery 3.1 shares XPath
+      3.1's data model, so maps, arrays and the JSON functions are available too.
+    </p>
+    <p>
+      XSLT and XQuery can do much the same work and run on the same processor here. The difference is
+      style: XSLT is a set of template rules matched against the input, which suits documents whose
+      structure is copied and adjusted as it goes through. XQuery reads as one expression that selects,
+      joins, sorts and returns, which suits pulling an answer or a report out of a document.
+    </p>
+
+    <h2>How to Run a Query</h2>
+    <ol>
+      <li>Open the <a href="https://xsltplayground.com/?template=xquery&amp;utm_source=xsltplayground&amp;utm_medium=landing&amp;utm_campaign=xquery-tester">XQuery template</a>, or pick <strong>XQuery 3.1</strong> in the editor's version menu.</li>
+      <li>Paste your XML into the Input XML panel. It is the query's context item, so <code>//order</code> or <code>/orders/order</code> start from it.</li>
+      <li>Write the query in the main editor. It runs a moment after you stop typing; a query that is obviously unfinished (ending in <code>return</code>, <code>/</code> or an open bracket) waits until it is complete.</li>
+      <li>Errors come back with their code and line, for example <code>XPST0003: Expected an expression, but reached the end of the input (line 2)</code>.</li>
+    </ol>
+
+    <div class="callout">
+      <strong>Namespaces apply here exactly as in XPath.</strong>
+      If the input declares a default namespace, <code>//order</code> matches nothing. Declare it in the
+      query with <code>declare default element namespace "…";</code> or bind a prefix with
+      <code>declare namespace o = "…";</code> and write <code>//o:order</code>.
+    </div>
+
+    <h2>Examples</h2>
+    <p>All three run against the same input document:</p>
+    <pre><code>&lt;orders&gt;
+  &lt;order id="1" country="ES" total="120.50"/&gt;
+  &lt;order id="2" country="FR" total="80.00"/&gt;
+  &lt;order id="3" country="ES" total="45.25"/&gt;
+  &lt;order id="4" country="DE" total="200.00"/&gt;
+&lt;/orders&gt;</code></pre>
+
+    <h3>1. A FLWOR report: orders grouped and totalled by country</h3>
+    <pre><code>xquery version "3.1";
+
+(: The input XML is the context item: //order finds every order in it. :)
+let $orders := //order
+return
+  &lt;report orders="{count($orders)}" total="{sum($orders/@total)}"&gt;{
+    for $country in distinct-values($orders/@country)
+    let $mine := $orders[@country = $country]
+    order by sum($mine/@total) descending
+    return &lt;country code="{$country}" orders="{count($mine)}" total="{sum($mine/@total)}"/&gt;
+  }&lt;/report&gt;</code></pre>
+    <p><strong>Output:</strong></p>
+    <pre><code>&lt;report orders="4" total="445.75"&gt;
+   &lt;country code="DE" orders="1" total="200"/&gt;
+   &lt;country code="ES" orders="2" total="165.75"/&gt;
+   &lt;country code="FR" orders="1" total="80"/&gt;
+&lt;/report&gt;</code></pre>
+    <p><a class="open-link" href="https://xsltplayground.com/?template=xquery&amp;utm_source=xsltplayground&amp;utm_medium=landing&amp;utm_campaign=xquery-tester">Open in the editor →</a></p>
+
+    <h3>2. A count and a sum, no XML at all</h3>
+    <p>
+      A query returns a sequence, and it does not have to be nodes. Two atomic values come out
+      separated by a space.
+    </p>
+    <pre><code>(: An XQuery does not have to build XML: this returns two numbers. :)
+count(//order[@country = "ES"]),
+sum(//order[@country = "ES"]/@total)</code></pre>
+    <p><strong>Output:</strong></p>
+    <pre><code>2 165.75</code></pre>
+    <p><a class="open-link" href="https://xsltplayground.com/?version=xquery-3.1&amp;xslt=KDogQW4gWFF1ZXJ5IGRvZXMgbm90IGhhdmUgdG8gYnVpbGQgWE1MOiB0aGlzIHJldHVybnMgdHdvIG51bWJlcnMuIDopCmNvdW50KC8vb3JkZXJbQGNvdW50cnkgPSAiRVMiXSksCnN1bSgvL29yZGVyW0Bjb3VudHJ5ID0gIkVTIl0vQHRvdGFsKQ&amp;xml=PG9yZGVycz4KICA8b3JkZXIgaWQ9IjEiIGNvdW50cnk9IkVTIiB0b3RhbD0iMTIwLjUwIi8-CiAgPG9yZGVyIGlkPSIyIiBjb3VudHJ5PSJGUiIgdG90YWw9IjgwLjAwIi8-CiAgPG9yZGVyIGlkPSIzIiBjb3VudHJ5PSJFUyIgdG90YWw9IjQ1LjI1Ii8-CiAgPG9yZGVyIGlkPSI0IiBjb3VudHJ5PSJERSIgdG90YWw9IjIwMC4wMCIvPgo8L29yZGVycz4&amp;utm_source=xsltplayground&amp;utm_medium=landing&amp;utm_campaign=xquery-tester">Open in the editor →</a></p>
+
+    <h3>3. Building XML, with an external variable</h3>
+    <p>
+      <code>$country</code> is declared <code>external</code> with a default, so the editor shows it
+      as a parameter. Leave the parameter empty and the default <code>"ES"</code> applies; type
+      <code>DE</code> and the result has the one German order, <code>with-vat="242"</code>.
+    </p>
+    <pre><code>declare variable $country external := "ES";
+
+&lt;orders country="{$country}"&gt;{
+  for $order in //order[@country = $country]
+  order by xs:decimal($order/@total)
+  return &lt;order id="{$order/@id}" with-vat="{round(xs:decimal($order/@total) * 1.21, 2)}"/&gt;
+}&lt;/orders&gt;</code></pre>
+    <p><strong>Output:</strong></p>
+    <pre><code>&lt;orders country="ES"&gt;
+   &lt;order id="3" with-vat="54.75"/&gt;
+   &lt;order id="1" with-vat="145.81"/&gt;
+&lt;/orders&gt;</code></pre>
+    <p><a class="open-link" href="https://xsltplayground.com/?version=xquery-3.1&amp;xslt=ZGVjbGFyZSB2YXJpYWJsZSAkY291bnRyeSBleHRlcm5hbCA6PSAiRVMiOwoKPG9yZGVycyBjb3VudHJ5PSJ7JGNvdW50cnl9Ij57CiAgZm9yICRvcmRlciBpbiAvL29yZGVyW0Bjb3VudHJ5ID0gJGNvdW50cnldCiAgb3JkZXIgYnkgeHM6ZGVjaW1hbCgkb3JkZXIvQHRvdGFsKQogIHJldHVybiA8b3JkZXIgaWQ9Inskb3JkZXIvQGlkfSIgd2l0aC12YXQ9Intyb3VuZCh4czpkZWNpbWFsKCRvcmRlci9AdG90YWwpICogMS4yMSwgMil9Ii8-Cn08L29yZGVycz4&amp;xml=PG9yZGVycz4KICA8b3JkZXIgaWQ9IjEiIGNvdW50cnk9IkVTIiB0b3RhbD0iMTIwLjUwIi8-CiAgPG9yZGVyIGlkPSIyIiBjb3VudHJ5PSJGUiIgdG90YWw9IjgwLjAwIi8-CiAgPG9yZGVyIGlkPSIzIiBjb3VudHJ5PSJFUyIgdG90YWw9IjQ1LjI1Ii8-CiAgPG9yZGVyIGlkPSI0IiBjb3VudHJ5PSJERSIgdG90YWw9IjIwMC4wMCIvPgo8L29yZGVycz4&amp;utm_source=xsltplayground&amp;utm_medium=landing&amp;utm_campaign=xquery-tester">Open in the editor →</a></p>
+
+    <h2>What Is Supported</h2>
+    <ul>
+      <li><strong>XQuery 3.1 on Saxon HE 12.9</strong>, the same processor that runs XSLT 3.0 here: FLWOR with <code>group by</code>, <code>order by</code>, <code>count</code> and window clauses, <code>switch</code> and <code>typeswitch</code>, <code>try</code>/<code>catch</code>, user-defined functions, maps, arrays, higher-order functions and the JSON functions.</li>
+      <li><strong>External variables</strong> from the Parameters panel. A value starting with <code>&lt;</code> is passed as an XML document, anything else as a string.</li>
+      <li><strong>Output</strong> follows the query's own <code>declare option output:method</code> and related declarations, so <code>"json"</code>, <code>"text"</code> or <code>"html"</code> work. Without one, the result is indented XML with no XML declaration, and maps and arrays are shown with the adaptive method.</li>
+      <li><strong>Not available:</strong> XQuery Update Facility and schema-aware queries (<code>import schema</code>, validation), which need Saxon PE or EE. Library modules cannot be imported, so declare functions in the query itself. The variable trace is an XSLT feature and is off for queries.</li>
+      <li>A query that runs longer than about 8 seconds is stopped, as with stylesheets.</li>
+    </ul>
+
+    <h2>Frequently Asked Questions</h2>
+    <dl>
+      <dt>How do I run an XQuery online?</dt>
+      <dd>Choose <strong>XQuery 3.1</strong> in the editor's version menu, type the query and paste your XML into the Input XML panel. The input document is the context item, so paths such as <code>//order</code> start from it.</dd>
+
+      <dt>Which XQuery version is supported?</dt>
+      <dd>XQuery 3.1, as Saxon HE 12.9 implements it. XQuery Update and schema-aware queries are not available, because they need Saxon PE or EE.</dd>
+
+      <dt>How do I pass an external variable to the query?</dt>
+      <dd>Declare it with <code>declare variable $name external;</code> and the editor adds a parameter row with that name. Leave the row empty and the variable's default applies, if it declares one.</dd>
+
+      <dt>Is the online XQuery tester free?</dt>
+      <dd>Yes. There is no account and nothing to install, and a workspace can be shared with a single link.</dd>
+    </dl>
+
+    <h2>Also Available</h2>
+    <p>Only need to check what a path selects? The <a href="/xpath-tester/">XPath Tester</a> lists every match. Working with stylesheets? Use the <a href="/xslt-3-0/">XSLT 3.0 Online Tester</a>, or turn XML into JSON with the <a href="/xml-to-json/">XML to JSON converter</a>.</p>
+    <p><a class="cta-btn" style="background:#21426c;color:#fff" href="https://xsltplayground.com/?template=xquery&amp;utm_source=xsltplayground&amp;utm_medium=landing&amp;utm_campaign=xquery-tester">Open the XQuery Tester →</a></p>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 <a href="https://xsltplayground.com/?utm_source=xsltplayground&amp;utm_medium=landing&amp;utm_campaign=xquery-tester">XSLT Playground</a> — Free Online XSLT Editor, Tester &amp; Validator</p>
+  </footer>
+</body>
+</html>

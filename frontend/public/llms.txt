@@ -4,10 +4,11 @@
 
 ## Tools
 
-- [XSLT Playground](https://xsltplayground.com/): the editor. Stylesheet, XML input, named parameters and result side by side; XSLT 1.0, 2.0 or 3.0.
+- [XSLT Playground](https://xsltplayground.com/): the editor. Stylesheet, XML input, named parameters and result side by side; XSLT 1.0, 2.0 or 3.0, or XQuery 3.1.
 - [XSLT 2.0 tester](https://xsltplayground.com/xslt-2-0/): run stylesheets on Saxon in XSLT 2.0 mode.
 - [XSLT 3.0 tester](https://xsltplayground.com/xslt-3-0/): run stylesheets on Saxon HE 12.9, including maps, arrays and JSON functions.
 - [XPath tester](https://xsltplayground.com/xpath-tester/): evaluate XPath expressions against an XML document.
+- [XQuery tester](https://xsltplayground.com/xquery-tester/): run XQuery 3.1 queries against an XML document on Saxon HE 12.9 (no XQuery Update, no schema-aware queries).
 - [XML to JSON](https://xsltplayground.com/xml-to-json/): convert XML to JSON with XSLT 3.0.
 
 ## What it does
