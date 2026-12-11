@@ -36,6 +36,29 @@ public class SaxonDaemon {
         // the container (file:///proc/self/environ included). Only http(s).
         for (Processor p : new Processor[]{PROCESSOR, TRACE_PROCESSOR}) {
             p.setConfigurationProperty(Feature.ALLOWED_PROTOCOLS, "http,https");
+            // ALLOWED_PROTOCOLS stops file:, but http to a LAN address would
+            // still go through: check every request's host as well.
+            net.sf.saxon.Configuration cfg = p.getUnderlyingConfiguration();
+            final net.sf.saxon.lib.ResourceResolver resources = cfg.getResourceResolver();
+            cfg.setResourceResolver(req -> {
+                if (!req.uriIsNamespace && req.uri != null) {
+                    try { Sandbox.check(req.uri, req.baseUri); }
+                    catch (javax.xml.transform.TransformerException e) { throw new net.sf.saxon.trans.XPathException(e.getMessage()); }
+                }
+                return resources != null ? resources.resolve(req) : null;
+            });
+            final net.sf.saxon.lib.UnparsedTextURIResolver texts = cfg.getUnparsedTextURIResolver();
+            cfg.setUnparsedTextURIResolver((uri, enc, conf) -> {
+                try { Sandbox.check(uri.toString(), null); }
+                catch (javax.xml.transform.TransformerException e) { throw new net.sf.saxon.trans.XPathException(e.getMessage()); }
+                return texts.resolve(uri, enc, conf);
+            });
+            final net.sf.saxon.lib.CollectionFinder finder = cfg.getCollectionFinder();
+            cfg.setCollectionFinder((ctx, uri) -> {
+                try { Sandbox.check(uri, null); }
+                catch (javax.xml.transform.TransformerException e) { throw new net.sf.saxon.trans.XPathException(e.getMessage()); }
+                return finder.findCollection(ctx, uri);
+            });
         }
 
         // Warm up both processors so the first real request pays no JVM class-loading cost

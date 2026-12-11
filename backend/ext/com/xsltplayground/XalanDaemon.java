@@ -115,6 +115,7 @@ public class XalanDaemon {
                 factory.setErrorListener(errorListener);
                 Templates templates = factory.newTemplates(new StreamSource(new StringReader(xslt)));
                 Transformer transformer = templates.newTransformer();
+                transformer.setURIResolver(Sandbox.guard(null));
                 transformer.setErrorListener(errorListener);
 
                 for (Map.Entry<String, String> e : params.entrySet()) {
