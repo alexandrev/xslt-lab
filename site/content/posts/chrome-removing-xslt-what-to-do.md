@@ -32,7 +32,7 @@ So "XSLT browser support" now means Firefox and Safari, for a while. Treat both 
 
 Two things, both part of the same removal:
 
-1. **`XSLTProcessor`** — the JavaScript API (`importStylesheet()`, `transformToFragment()`, `transformToDocument()`). Any client-side code calling it throws once the API is gone.
+1. **`XSLTProcessor`** — the JavaScript API (`importStylesheet()`, `transformToFragment()`, `transformToDocument()`). Any client-side code calling it now throws [`ReferenceError: XSLTProcessor is not defined`](/blog/xslt/errors/xsltprocessor-is-not-defined/).
 2. **`<?xml-stylesheet type="text/xsl" ...?>`** — the processing instruction that made the browser auto-render an XML document (RSS feeds, sitemaps, DocBook-ish documentation, legacy intranet reports) through a stylesheet. Those URLs will render as raw XML.
 
 ## Why, and why now

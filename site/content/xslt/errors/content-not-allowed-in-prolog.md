@@ -6,6 +6,7 @@ date: 2026-07-02T00:00:00Z
 category: "XML parsing error"
 versionLabel: "All versions"
 tags: ["xslt", "reference", "errors", "xml", "java"]
+tryUrl: "https://xsltplayground.com/?xslt=PHhzbDpzdHlsZXNoZWV0IHZlcnNpb249IjEuMCIgeG1sbnM6eHNsPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L1hTTC9UcmFuc2Zvcm0iPgogIDx4c2w6b3V0cHV0IG1ldGhvZD0ieG1sIiBpbmRlbnQ9InllcyIvPgogIDx4c2w6dGVtcGxhdGUgbWF0Y2g9Ii8iPgogICAgPGNvcHk-PHhzbDpjb3B5LW9mIHNlbGVjdD0iLiIvPjwvY29weT4KICA8L3hzbDp0ZW1wbGF0ZT4KPC94c2w6c3R5bGVzaGVldD4&xml=UmVzcG9uc2UgYm9keToKPG9yZGVyIGlkPSIxIj4KICA8dG90YWw-MTIwLjUwPC90b3RhbD4KPC9vcmRlcj4&version=1.0"
 ---
 
 ## What it means

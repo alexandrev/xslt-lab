@@ -43,7 +43,7 @@ Use that time to get the page fixed, because the policy is a bridge, not a solut
 Chrome no longer runs XSLT, so the transformation has to happen somewhere else. One of two things triggers the message:
 
 - **A `<?xml-stylesheet?>` line** at the top of an XML document (feeds, sitemaps, reports served as XML). Chrome now shows the raw XML.
-- **A call to `XSLTProcessor`** in JavaScript. It no longer exists, so `new XSLTProcessor()` throws `ReferenceError: XSLTProcessor is not defined` and everything after it on that code path stops.
+- **A call to `XSLTProcessor`** in JavaScript. It no longer exists, so `new XSLTProcessor()` throws `ReferenceError: XSLTProcessor is not defined` and everything after it on that code path stops. [How to fix "XSLTProcessor is not defined"](/blog/xslt/errors/xsltprocessor-is-not-defined/).
 
 If you need time, Chrome's **origin trial** keeps XSLT working for your visitors on your origin until Chrome 176 (August 2027). Register the origin, serve the token, and nobody needs the extension in the meantime.
 
