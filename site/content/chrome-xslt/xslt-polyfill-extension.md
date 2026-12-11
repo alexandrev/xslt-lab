@@ -1,6 +1,6 @@
 ---
 title: "The XSLT Polyfill extension: view XSLT pages in Chrome again"
-seoTitle: "XSLT Polyfill extension for Chrome — what it does and how to install it"
+seoTitle: "XSLT Polyfill: the Chrome extension that brings back XSLT pages"
 description: "Chrome 158 removed XSLT, and pages that use it now show raw XML. The free XSLT Polyfill extension brings them back. What it does, how to install it in Chrome, Edge and Firefox, what it cannot do, and when you need something else."
 date: 2026-11-22T00:00:00Z
 tags: ["xslt", "chrome", "polyfill", "deprecation"]

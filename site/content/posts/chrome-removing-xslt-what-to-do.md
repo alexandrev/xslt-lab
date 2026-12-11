@@ -1,14 +1,32 @@
 ---
-title: "Chrome is removing XSLT on November 17, 2026: what breaks and what to do"
-description: "Chrome 158 drops native XSLT — XSLTProcessor and xml-stylesheet stop working. Who is actually affected, honest pros and cons of the WASM polyfill vs server-side migration paths, and how to test your stylesheets outside the browser today."
+title: "Chrome removed XSLT on November 17, 2026: what broke and what to do"
+seoTitle: "Chrome removed XSLT in Chrome 158: browser support today and what to do"
+description: "XSLT is deprecated in browsers: Chrome 158 removed it on 17 November 2026 and Edge 159 follows. XSLT browser support today in Chrome, Edge, Firefox and Safari, what broke, and how to migrate."
 date: 2026-08-14T00:00:00Z
-lastmod: 2026-11-22T00:00:00Z
+lastmod: 2026-12-11T00:00:00Z
 tags: ["xslt", "chrome", "browser", "deprecation", "migration"]
 ---
 
-**Update, 22 November 2026:** Chrome 158 shipped on 17 November and XSLT is now gone. If a page shows raw XML or *"This document cannot be formatted as intended"*, see [how to view it again](/blog/chrome-xslt/document-cannot-be-formatted/) or install the [XSLT Polyfill extension](/blog/chrome-xslt/xslt-polyfill-extension/). The migration advice below still applies to site owners.
+**Update, 22 November 2026:** Chrome 158 shipped on 17 November and XSLT is now gone. This page is for people who maintain a site or app that used XSLT. If you only want to see a page again:
 
-**Quick answer:** Chrome removes built-in XSLT support in **version 158, shipping November 17, 2026**, with deprecation warnings already appearing since Chrome 142–143 ([official announcement](https://developer.chrome.com/docs/web-platform/deprecating-xslt)). Both the `XSLTProcessor` JavaScript API and `<?xml-stylesheet?>` processing instructions stop working. Firefox and WebKit have signalled they will follow. Your migration options are a WASM polyfill, server-side transformation, or build-time precompilation — and you can [check whether your stylesheets run correctly outside the browser](https://xsltplayground.com/?template=xml-to-html) right now, before you pick one.
+- It shows raw XML, *"This document cannot be formatted as intended"* or *"XSL transformation is not supported by your browser"*: [how to view the page again](/blog/chrome-xslt/document-cannot-be-formatted/).
+- Chrome showed a banner saying *"This site uses XSLT"*: [what Chrome's banner means](/blog/chrome-xslt/this-site-uses-xslt-warning/).
+- You want the extension: [the XSLT Polyfill extension](/blog/chrome-xslt/xslt-polyfill-extension/).
+
+**Quick answer:** Chrome removed built-in XSLT support in **version 158, released on November 17, 2026**, after deprecation warnings since Chrome 142–143 ([official announcement](https://developer.chrome.com/docs/web-platform/deprecating-xslt)). Both the `XSLTProcessor` JavaScript API and `<?xml-stylesheet?>` processing instructions no longer work. Edge turns XSLT off by default in Edge 159, and Firefox and WebKit have signalled they will follow. Your migration options are a WASM polyfill, server-side transformation, or build-time precompilation — and you can [check whether your stylesheets run correctly outside the browser](https://xsltplayground.com/?template=xml-to-html) right now, before you pick one.
+
+## XSLT browser support today
+
+As of December 2026:
+
+| Browser | XSLT support | Temporary way back |
+|---|---|---|
+| **Chrome** | Removed in Chrome 158 (17 November 2026) | `XSLTEnabled` enterprise policy and an origin trial, both until Chrome 176 (August 2027) |
+| **Edge** | Off by default from Edge 159 (December 2026) | `XSLTEnabled` policy, described by Microsoft as temporary |
+| **Firefox** | Still works | Mozilla has an intent to unship XSLT in stages; no removal date confirmed yet |
+| **Safari** | Still works | WebKit has said it supports removal; no date announced |
+
+So "XSLT browser support" now means Firefox and Safari, for a while. Treat both as a stopgap, not a target.
 
 ## What exactly is being removed
 

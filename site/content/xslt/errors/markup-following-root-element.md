@@ -1,7 +1,8 @@
 ---
 title: "Markup in the document following the root element must be well-formed"
 errorMessage: "org.xml.sax.SAXParseException: The markup in the document following the root element must be well-formed."
-description: "There is content after the closing tag of the root element — usually two XML documents concatenated, or a fragment list without a wrapper element."
+seoTitle: "\"The markup in the document following the root element must be well-formed\": cause and fix"
+description: "This SAXParseException means there is content after the root element's closing tag: two XML documents pasted together, or a list of elements with no wrapper. How to find it and fix it, with an example you can run."
 date: 2026-07-02T00:00:00Z
 category: "XML parsing error"
 versionLabel: "All versions"

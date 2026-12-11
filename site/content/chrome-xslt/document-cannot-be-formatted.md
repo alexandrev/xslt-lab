@@ -1,7 +1,7 @@
 ---
 title: "\"This document cannot be formatted as intended\": Chrome's XSLT message"
 seoTitle: "\"This document cannot be formatted as intended. It uses XSLT\" — how to view the page"
-description: "Since Chrome 158 (17 November 2026), pages that use XSLT show raw XML and a message saying the browser does not support it. How to view the page again, how companies can switch XSLT back on until August 2027, and what the site's owner has to change."
+description: "Since Chrome 158 (17 November 2026), pages that use XSLT show raw XML, or messages like \"XSL transformation is not supported by your browser\". How to view the page again, how companies can switch XSLT back on until August 2027, and what the site's owner has to change."
 date: 2026-11-22T00:00:00Z
 tags: ["xslt", "chrome", "deprecation", "migration"]
 translations:
@@ -14,7 +14,13 @@ Since Chrome 158, released on **17 November 2026**, some pages show this message
 
 **Quick answer:** nothing is broken on your computer. The page was built with XSLT, an old way of styling XML that Chrome has now removed. The data is still there, only unformatted. To see the page as before, install the free [XSLT Polyfill extension](/blog/chrome-xslt/xslt-polyfill-extension/) and reload. If your company manages Chrome, IT can switch XSLT back on until August 2027 (see below). If the site is yours, [test its stylesheet outside the browser](https://xsltplayground.com/?template=xml-to-html): that is the first step of every fix.
 
-Some older sites show their own wording instead, such as *"XSL transformation is not supported by your browser"*. It is the same problem with the same fixes. Opening an Italian e-invoice? Read [the Italian version of this page](/blog/chrome-xslt/fattura-elettronica-xsl-non-supportato/) (*in italiano*).
+Some sites show their own wording instead. The most common is below; the fixes are the same.
+
+## "XSL transformation is not supported by your browser"
+
+This message does not come from Chrome itself. It comes from the page: older sites and invoice viewers check whether the browser can run XSLT before using it, and show this text when it cannot. Since Chrome 158 the answer is always no, so the check fails and the page stops there.
+
+It is the same problem with the same fixes: the [XSLT Polyfill extension](/blog/chrome-xslt/xslt-polyfill-extension/) to see the page, the enterprise policy below if your company depends on it, and a server-side transformation if the site is yours. It often appears when opening Italian e-invoices (*fattura elettronica*) in the browser: read [the Italian version of this page](/blog/chrome-xslt/fattura-elettronica-xsl-non-supportato/) (*in italiano*).
 
 ## You only want to see the page
 
