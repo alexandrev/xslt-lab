@@ -63,11 +63,15 @@ var (
 
 // normalizeVersion maps the requested XSLT version to a bounded set of label
 // values, keeping metric cardinality low. Empty defaults to 3.0 (the backend
-// default daemon); anything unrecognized is "invalid".
+// default daemon); anything unrecognized is "invalid". XQuery ("xquery-3.1"
+// on the wire) is labelled "xquery"; the label maps to itself so that values
+// already normalized, as logTransformError receives them, stay valid.
 func normalizeVersion(v string) string {
 	switch v {
 	case "1.0", "2.0", "3.0":
 		return v
+	case XQueryVersion, "xquery":
+		return "xquery"
 	case "":
 		return "3.0"
 	default:

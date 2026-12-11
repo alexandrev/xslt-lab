@@ -7,6 +7,7 @@ import net.sf.saxon.lib.ErrorReporter;
 import net.sf.saxon.lib.Feature;
 import net.sf.saxon.lib.FeatureKeys;
 import net.sf.saxon.s9api.*;
+import net.sf.saxon.serialize.SerializationProperties;
 
 import javax.xml.transform.stream.StreamSource;
 import java.io.*;
@@ -111,6 +112,20 @@ public class SaxonDaemon {
             }
 
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+
+            // XQuery requests carry "language":"xquery" and take their own path,
+            // so nothing below changes for XSLT. The cheap contains() check keeps
+            // XSLT requests from being parsed twice.
+            if (body.contains("\"language\"")) {
+                JsonObject peek = null;
+                try { peek = GSON.fromJson(body, JsonObject.class); } catch (Exception ignored) { }
+                if (peek != null && peek.has("language") && peek.get("language").isJsonPrimitive()
+                        && "xquery".equals(peek.get("language").getAsString())) {
+                    XQueryHandler.handle(exchange, peek);
+                    return;
+                }
+            }
+
             JsonObject response = new JsonObject();
             int status = 200;
             // Declared before the try so the catch block can read them.
@@ -273,7 +288,7 @@ public class SaxonDaemon {
             try (OutputStream os = exchange.getResponseBody()) { os.write(respBytes); }
         }
 
-        private Map<String, String> jsonObjectToMap(JsonObject req, String key) {
+        static Map<String, String> jsonObjectToMap(JsonObject req, String key) {
             Map<String, String> result = new LinkedHashMap<>();
             if (req.has(key) && req.get(key).isJsonObject()) {
                 for (Map.Entry<String, JsonElement> e : req.getAsJsonObject(key).entrySet()) {
@@ -281,6 +296,141 @@ public class SaxonDaemon {
                 }
             }
             return result;
+        }
+    }
+
+    /**
+     * XQuery 3.1 on the same Saxon 12 processor. The query runs against the
+     * input XML as its context item, string parameters and XML file
+     * parameters are bound as external variables, and the result is
+     * serialized with the query's own output declarations. Trace is an XSLT
+     * feature here (it hooks the stylesheet compiler) and is ignored.
+     */
+    static final class XQueryHandler {
+        private XQueryHandler() {}
+
+        static void handle(HttpExchange exchange, JsonObject req) throws IOException {
+            JsonObject response = new JsonObject();
+            int status = 200;
+            final List<String> compileErrors = new ArrayList<>();
+            try {
+                String query  = req.has("xslt")   ? req.get("xslt").getAsString()   : "";
+                String source = req.has("source") ? req.get("source").getAsString() : "";
+                Map<String, String> params     = TransformHandler.jsonObjectToMap(req, "parameters");
+                Map<String, String> fileParams = TransformHandler.jsonObjectToMap(req, "fileParameters");
+
+                Processor proc = PROCESSOR;
+                final Set<String> seen = new LinkedHashSet<>();
+                ErrorReporter collector = error -> {
+                    if (error == null || error.isWarning()) return;
+                    StringBuilder sb = new StringBuilder();
+                    QName code = error.getErrorCode();
+                    if (code != null) sb.append(code.getLocalName()).append(": ");
+                    String msg = error.getMessage();
+                    sb.append(msg != null ? msg : "static error");
+                    int line = (error.getLocation() != null) ? error.getLocation().getLineNumber() : -1;
+                    if (line > 0) sb.append(" (line ").append(line).append(")");
+                    String formatted = sb.toString();
+                    if (seen.add(formatted)) compileErrors.add(formatted);
+                };
+
+                XQueryCompiler compiler = proc.newXQueryCompiler();
+                compiler.setErrorReporter(new Runner.DeduplicatingErrorReporter(collector));
+                // There are no library modules to import, and the default
+                // resolver reads any location it is given, server files
+                // included, and quotes their first line in the error.
+                compiler.setModuleURIResolver((moduleURI, baseURI, locations) -> {
+                    throw new net.sf.saxon.trans.XPathException(
+                            "Importing library modules is not supported here; "
+                            + "declare the functions in the query itself", "XQST0059");
+                });
+                XQueryExecutable exec = compiler.compile(query);
+                // From here on errors are dynamic: Saxon's exception carries the
+                // detail, and nothing collected while compiling applies.
+                compileErrors.clear();
+
+                XQueryEvaluator evaluator = exec.load();
+                if (!source.isEmpty()) {
+                    XdmNode doc = proc.newDocumentBuilder()
+                            .build(new StreamSource(new StringReader(source)));
+                    evaluator.setContextItem(doc);
+                }
+
+                // Saxon ignores values for variables the query does not declare,
+                // which is what we want: the editor sends every parameter row.
+                for (Map.Entry<String, String> e : params.entrySet()) {
+                    evaluator.setExternalVariable(new QName(e.getKey()), new XdmAtomicValue(e.getValue()));
+                }
+                for (Map.Entry<String, String> e : fileParams.entrySet()) {
+                    String val = e.getValue().trim();
+                    if (val.startsWith("<")) {
+                        XdmNode node = proc.newDocumentBuilder()
+                                .build(new StreamSource(new StringReader(val)));
+                        evaluator.setExternalVariable(new QName(e.getKey()), node);
+                    } else {
+                        evaluator.setExternalVariable(new QName(e.getKey()), new XdmAtomicValue(val));
+                    }
+                }
+
+                XdmValue value = evaluator.evaluate();
+
+                // The query's own declarations (declare option output:…) win.
+                // Where it declares nothing, pick what reads best in a result
+                // pane: no XML declaration in front of "3", indented XML, and
+                // the adaptive method when the result holds maps, arrays or
+                // functions, which the xml method refuses to serialize.
+                SerializationProperties declared = exec.getUnderlyingCompiledQuery()
+                        .getExecutable().getPrimarySerializationProperties();
+                Properties props = new Properties();
+                props.putAll(declared.getProperties());
+                if (!props.containsKey("method") && containsNonXmlItems(value)) {
+                    props.setProperty("method", "adaptive");
+                }
+                props.putIfAbsent("omit-xml-declaration", "yes");
+                props.putIfAbsent("indent", "yes");
+
+                StringWriter resultWriter = new StringWriter();
+                Serializer ser = proc.newSerializer(resultWriter);
+                ser.setOutputProperties(new SerializationProperties(props, declared.getCharacterMapIndex()));
+                ser.serializeXdmValue(value);
+                response.addProperty("result", resultWriter.toString());
+                response.addProperty("traceText", "");
+            } catch (SaxonApiException e) {
+                String detail;
+                if (!compileErrors.isEmpty()) {
+                    detail = String.join("\n", compileErrors);
+                } else {
+                    // Same "CODE: message (line N)" shape as compile errors.
+                    StringBuilder sb = new StringBuilder();
+                    QName code = e.getErrorCode();
+                    String msg = e.getMessage() != null ? e.getMessage() : e.toString();
+                    if (code != null && !msg.startsWith(code.getLocalName())) {
+                        sb.append(code.getLocalName()).append(": ");
+                    }
+                    sb.append(msg);
+                    if (e.getLineNumber() > 0) sb.append(" (line ").append(e.getLineNumber()).append(")");
+                    detail = sb.toString();
+                }
+                response.addProperty("error", detail);
+                status = 400;
+            } catch (Exception e) {
+                response.addProperty("error", e.toString());
+                status = 500;
+            }
+
+            byte[] respBytes = GSON.toJson(response).getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(status, respBytes.length);
+            try (OutputStream os = exchange.getResponseBody()) { os.write(respBytes); }
+        }
+
+        private static boolean containsNonXmlItems(XdmValue value) {
+            for (XdmItem item : value) {
+                if (item instanceof XdmMap || item instanceof XdmArray || item instanceof XdmFunctionItem) {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 }

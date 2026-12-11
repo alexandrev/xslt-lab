@@ -137,8 +137,8 @@ func TestTransformRejectsInvalidVersion(t *testing.T) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if req.Version != "" && req.Version != "1.0" && req.Version != "2.0" && req.Version != "3.0" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "unsupported XSLT version: must be 1.0, 2.0 or 3.0"})
+		if !isSupportedVersion(req.Version) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": unsupportedVersionMsg})
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"result": "ok"})
@@ -153,7 +153,7 @@ func TestTransformRejectsInvalidVersion(t *testing.T) {
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", rec.Code)
 	}
-	if !strings.Contains(rec.Body.String(), "unsupported XSLT version") {
+	if !strings.Contains(rec.Body.String(), "unsupported version") || !strings.Contains(rec.Body.String(), "xquery-3.1") {
 		t.Fatalf("expected version error message, got: %s", rec.Body.String())
 	}
 }
@@ -168,14 +168,14 @@ func TestTransformAcceptsValidVersions(t *testing.T) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if req.Version != "" && req.Version != "1.0" && req.Version != "2.0" && req.Version != "3.0" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "unsupported XSLT version: must be 1.0, 2.0 or 3.0"})
+		if !isSupportedVersion(req.Version) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": unsupportedVersionMsg})
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"result": "ok"})
 	})
 
-	for _, version := range []string{"1.0", "2.0", "3.0", ""} {
+	for _, version := range []string{"1.0", "2.0", "3.0", "", "xquery-3.1"} {
 		body := `{"xslt":"<xsl:stylesheet/>","version":"` + version + `","parameters":{}}`
 		req := httptest.NewRequest(http.MethodPost, "/transform", bytes.NewBufferString(body))
 		req.Header.Set("Content-Type", "application/json")

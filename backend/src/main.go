@@ -86,6 +86,73 @@ func decodeSourceXML(val string) string {
 	return trimmed
 }
 
+// XQueryVersion is the version value the frontend sends to run the editor's
+// text as an XQuery 3.1 query instead of a stylesheet. It runs on the Saxon 12
+// daemon, which compiles it with the XQuery compiler when the daemon request
+// carries "language":"xquery".
+const XQueryVersion = "xquery-3.1"
+
+const unsupportedVersionMsg = "unsupported version: must be 1.0, 2.0, 3.0 or " + XQueryVersion
+
+// isSupportedVersion reports whether a request's version field is one the
+// /transform endpoint accepts. Empty means the default, 3.0.
+func isSupportedVersion(v string) bool {
+	switch v {
+	case "", "1.0", "2.0", "3.0", XQueryVersion:
+		return true
+	}
+	return false
+}
+
+// versionParam turns a metric label back into the value the frontend's
+// ?version= parameter expects, for repro links.
+func versionParam(label string) string {
+	if label == "xquery" {
+		return XQueryVersion
+	}
+	return label
+}
+
+// daemonRoute says which daemon runs a request and how. version is the
+// normalized label. traceEngine is non-empty when a trace was asked for and is
+// not produced the normal way ("unavailable" or "saxon12-compat"); language
+// is "xquery" for XQuery and empty for XSLT, and sendTrace is whether the
+// daemon is asked to trace at all.
+func daemonRoute(version string, trace bool) (port, traceEngine, language string, sendTrace bool) {
+	port = "8081" // Saxon 12 — XSLT 3.0 (default)
+	sendTrace = trace
+	switch version {
+	case "1.0":
+		port = "8082" // XSLTC (JDK) — true XSLT 1.0
+		if trace {
+			// XSLTC has no TraceListener hook; be explicit instead of
+			// silently returning an empty trace (which is what happened
+			// for every non-3.0 version until now).
+			traceEngine = "unavailable"
+		}
+	case "2.0":
+		port = "8083" // Saxon 9 — true XSLT 2.0
+		if trace {
+			// The trace instrumentation lives in Runner, which needs
+			// Saxon 10+ APIs and cannot load inside the Saxon 9 daemon.
+			// Rather than returning an empty trace, run the traced request
+			// on Saxon 12 in 2.0 backwards-compatible mode: a real trace
+			// with a small, documented semantic difference.
+			port = "8081"
+			traceEngine = "saxon12-compat"
+		}
+	case "xquery":
+		// Saxon 12 runs XQuery too. The trace hooks the XSLT compiler, so
+		// there is no trace for a query.
+		language = "xquery"
+		sendTrace = false
+		if trace {
+			traceEngine = "unavailable"
+		}
+	}
+	return port, traceEngine, language, sendTrace
+}
+
 // explainMissingInput turns the parser's reaction to an absent input document
 // into something a person can act on. With no input, XSLTC (1.0) reports
 // "Premature end of file" and Saxon 9 (2.0) "Either a source document, an
@@ -98,6 +165,17 @@ func explainMissingInput(version, sourceXML, msg string) (string, bool) {
 		return "", false
 	}
 	lower := strings.ToLower(msg)
+	if version == "xquery" {
+		// A query that reads the context item ("//order", ".") with no input
+		// fails with XPDY0002 "the context item is absent". A query that does
+		// not read it runs fine, so this is only about the former.
+		if !strings.Contains(lower, "context item is absent") {
+			return "", false
+		}
+		return "No input XML was provided, so this query has no context item to read " +
+			"(paths like //item start from it). Paste an input document into the Input XML " +
+			"pane, or write a query that does not need one.", true
+	}
 	if !strings.Contains(lower, "premature end of file") &&
 		!strings.Contains(lower, "initial template or an initial function") {
 		return "", false
@@ -292,7 +370,7 @@ func logTransformError(classOverride, version, errMsg string, req TransformReque
 		entry["params_b64"] = b64url(truncateForLog(string(paramsJSON), errLogFieldMax))
 	}
 	if len(req.XSLT)+len(sourceXML) <= errLogReproURLMax {
-		u := errLogPublicOrigin + "/?version=" + version +
+		u := errLogPublicOrigin + "/?version=" + versionParam(version) +
 			"&title=" + b64url("Error repro "+code) +
 			"&xslt=" + b64url(req.XSLT)
 		if sourceXML != "" {
@@ -480,14 +558,15 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		version := normalizeVersion(req.Version)
-		if req.Version != "" && version == "invalid" {
+		if !isSupportedVersion(req.Version) {
 			countTransform("invalid", "bad_request")
-			c.JSON(http.StatusBadRequest, gin.H{"error": "unsupported XSLT version: must be 1.0, 2.0 or 3.0"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": unsupportedVersionMsg})
 			return
 		}
+		version := normalizeVersion(req.Version)
 		transformationPayloadBytes.WithLabelValues(version).Observe(float64(len(req.XSLT)))
-		if req.Trace {
+		daemonPort, traceEngine, language, sendTrace := daemonRoute(version, req.Trace)
+		if sendTrace {
 			traceRequestsTotal.Inc()
 		}
 		log.Printf("processing transform: xslt %d bytes, %d parameters", len(req.XSLT), len(req.Parameters))
@@ -522,37 +601,16 @@ func main() {
 			"source":         sourceXML,
 			"parameters":     stringParams,
 			"fileParameters": fileParams,
-			"trace":          req.Trace,
+			"trace":          sendTrace,
+		}
+		if language != "" {
+			daemonReq["language"] = language
 		}
 		daemonBody, err := json.Marshal(daemonReq)
 		if err != nil {
 			countTransform(version, "error")
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "cannot encode request"})
 			return
-		}
-
-		daemonPort := "8081" // Saxon 12 — XSLT 3.0 (default)
-		traceEngine := ""
-		switch req.Version {
-		case "1.0":
-			daemonPort = "8082" // XSLTC (JDK) — true XSLT 1.0
-			if req.Trace {
-				// XSLTC has no TraceListener hook; be explicit instead of
-				// silently returning an empty trace (which is what happened
-				// for every non-3.0 version until now).
-				traceEngine = "unavailable"
-			}
-		case "2.0":
-			daemonPort = "8083" // Saxon 9 — true XSLT 2.0
-			if req.Trace {
-				// The trace instrumentation lives in Runner, which needs
-				// Saxon 10+ APIs and cannot load inside the Saxon 9 daemon.
-				// Rather than returning an empty trace, run the traced request
-				// on Saxon 12 in 2.0 backwards-compatible mode: a real trace
-				// with a small, documented semantic difference.
-				daemonPort = "8081"
-				traceEngine = "saxon12-compat"
-			}
 		}
 
 		start := time.Now()
