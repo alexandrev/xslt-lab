@@ -10,7 +10,9 @@ supervise() {
   shift
   (
     while true; do
-      "$@" || true
+      # The JVMs run user stylesheets: keep the database credentials out of
+      # their environment (/proc/self/environ), only the Go server needs them.
+      env -u DATABASE_URL "$@" || true
       echo "$NAME exited; restarting in 2s" >&2
       sleep 2
     done

@@ -14,18 +14,18 @@ COPY ext/ .
 
 # Download JARs for Saxon 12 (XSLT 3.0)
 RUN mkdir -p /tmp/saxon12 && \
-    curl -L -o /tmp/saxon12/saxon-he.jar \
+    curl -fsSL --retry 3 --retry-all-errors -o /tmp/saxon12/saxon-he.jar \
         https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/12.9/Saxon-HE-12.9.jar && \
-    curl -L -o /tmp/saxon12/gson.jar \
+    curl -fsSL --retry 3 --retry-all-errors -o /tmp/saxon12/gson.jar \
         https://repo1.maven.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar
 
 # Download Saxon 9.6 from SourceForge (last true XSLT 2.0 processor) for XSLT 2.0
 RUN mkdir -p /tmp/saxon96 && \
-    curl -L -o /tmp/saxon96/saxon96.zip \
+    curl -fsSL --retry 3 --retry-all-errors -o /tmp/saxon96/saxon96.zip \
         "https://sourceforge.net/projects/saxon/files/Saxon-HE/9.6/SaxonHE9-6-0-7J.zip/download" && \
     unzip -j /tmp/saxon96/saxon96.zip saxon9he.jar -d /tmp/saxon96 && \
     rm /tmp/saxon96/saxon96.zip && \
-    curl -L -o /tmp/saxon96/gson.jar \
+    curl -fsSL --retry 3 --retry-all-errors -o /tmp/saxon96/gson.jar \
         https://repo1.maven.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar
 
 # Compile SaxonDaemon + Runner + CustomFunctions against Saxon 12
@@ -35,6 +35,7 @@ RUN mkdir -p /tmp/classes12 && \
         com/xsltplayground/ext/CustomFunctions.java \
         com/xsltplayground/Runner.java \
         com/xsltplayground/Deadline.java \
+        com/xsltplayground/Sandbox.java \
         com/xsltplayground/SaxonDaemon.java && \
     jar cf /tmp/custom-functions-12.jar -C /tmp/classes12 .
 
@@ -45,6 +46,7 @@ RUN mkdir -p /tmp/classes9 && \
         -d /tmp/classes9 \
         com/xsltplayground/ext/CustomFunctions.java \
         com/xsltplayground/Deadline.java \
+        com/xsltplayground/Sandbox.java \
         com/xsltplayground/Saxon2Daemon.java && \
     jar cf /tmp/custom-functions-9.jar -C /tmp/classes9 .
 
@@ -53,6 +55,7 @@ RUN mkdir -p /tmp/classesxalan && \
     javac -cp "/tmp/saxon12/gson.jar" \
         -d /tmp/classesxalan \
         com/xsltplayground/Deadline.java \
+        com/xsltplayground/Sandbox.java \
         com/xsltplayground/XalanDaemon.java && \
     jar cf /tmp/custom-functions-xalan.jar -C /tmp/classesxalan .
 
@@ -72,11 +75,11 @@ RUN chmod +x start.sh
 
 # Saxon 12 (XSLT 3.0) — port 8081
 RUN mkdir -p /opt/saxon12 && \
-    curl -L -o /opt/saxon12/saxon-he.jar \
+    curl -fsSL --retry 3 --retry-all-errors -o /opt/saxon12/saxon-he.jar \
         https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/12.9/Saxon-HE-12.9.jar && \
-    curl -L -o /opt/saxon12/xmlresolver.jar \
+    curl -fsSL --retry 3 --retry-all-errors -o /opt/saxon12/xmlresolver.jar \
         https://repo1.maven.org/maven2/org/xmlresolver/xmlresolver/4.5.0/xmlresolver-4.5.0.jar && \
-    curl -L -o /opt/saxon12/gson.jar \
+    curl -fsSL --retry 3 --retry-all-errors -o /opt/saxon12/gson.jar \
         https://repo1.maven.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar
 COPY --from=builder /tmp/custom-functions-12.jar /opt/saxon12/
 
@@ -88,7 +91,7 @@ COPY --from=builder /tmp/custom-functions-9.jar /opt/saxon9/
 
 # XSLTC / JDK built-in (XSLT 1.0) — port 8082
 RUN mkdir -p /opt/xalan && \
-    curl -L -o /opt/xalan/gson.jar \
+    curl -fsSL --retry 3 --retry-all-errors -o /opt/xalan/gson.jar \
         https://repo1.maven.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar
 COPY --from=builder /tmp/custom-functions-xalan.jar /opt/xalan/
 

@@ -29,8 +29,20 @@ public class Saxon2Daemon {
     private static final Gson GSON = new Gson();
 
     static {
+        Sandbox.lockDownJaxp();
         PROCESSOR = new Processor(false);
         CustomFunctions.registerAll(PROCESSOR);
+        // Saxon 9.6 has no ALLOWED_PROTOCOLS feature: guard every resolver
+        // instead, so doc(), document(), xsl:include and collection() only
+        // reach http(s). unparsed-text() is guarded per transformation below.
+        net.sf.saxon.Configuration cfg = PROCESSOR.getUnderlyingConfiguration();
+        cfg.setURIResolver(Sandbox.guard(new net.sf.saxon.lib.StandardURIResolver(cfg)));
+        final net.sf.saxon.lib.CollectionURIResolver collections = new net.sf.saxon.lib.StandardCollectionURIResolver();
+        cfg.setCollectionURIResolver((href, base, ctx) -> {
+            try { Sandbox.check(href, base); }
+            catch (javax.xml.transform.TransformerException e) { throw new net.sf.saxon.trans.XPathException(e.getMessage()); }
+            return collections.resolve(href, base, ctx);
+        });
 
         // Warm up
         String warmupXslt =
@@ -108,6 +120,7 @@ public class Saxon2Daemon {
                 };
 
                 XsltCompiler compiler = PROCESSOR.newXsltCompiler();
+                compiler.setURIResolver(Sandbox.guard(new net.sf.saxon.lib.StandardURIResolver(PROCESSOR.getUnderlyingConfiguration())));
                 compiler.setErrorListener(errorListener);
 
                 XsltExecutable exec;
@@ -118,6 +131,12 @@ public class Saxon2Daemon {
                     throw new SaxonApiException(String.join("\n", compileErrors));
                 }
                 XsltTransformer transformer = exec.load();
+                final net.sf.saxon.lib.UnparsedTextURIResolver texts = new net.sf.saxon.lib.StandardUnparsedTextResolver();
+                transformer.getUnderlyingController().setUnparsedTextURIResolver((uri, enc, conf) -> {
+                    try { Sandbox.check(uri.toString(), null); }
+                    catch (javax.xml.transform.TransformerException e) { throw new net.sf.saxon.trans.XPathException(e.getMessage()); }
+                    return texts.resolve(uri, enc, conf);
+                });
 
                 if (source != null && !source.isEmpty()) {
                     XdmNode doc = PROCESSOR.newDocumentBuilder()

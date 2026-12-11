@@ -21,6 +21,7 @@ public class XalanDaemon {
     private static final int PORT = 8082;
 
     static {
+        Sandbox.lockDownJaxp();
         // Force JDK built-in XSLTC (not Saxon, which might be on the classpath)
         System.setProperty("javax.xml.transform.TransformerFactory",
                 "com.sun.org.apache.xalan.internal.xsltc.trax.TransformerFactoryImpl");
@@ -103,6 +104,14 @@ public class XalanDaemon {
                 };
 
                 TransformerFactory factory = TransformerFactory.newInstance();
+                // Secure processing is what turns off XSLTC's Java extension
+                // functions: without it any stylesheet could call
+                // java.lang.Runtime. The operator limits it brings are raised
+                // by the jdk.xml.* properties set above.
+                factory.setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true);
+                factory.setAttribute(javax.xml.XMLConstants.ACCESS_EXTERNAL_DTD, "");
+                factory.setAttribute(javax.xml.XMLConstants.ACCESS_EXTERNAL_STYLESHEET, "http,https");
+                factory.setURIResolver(Sandbox.guard(null));
                 factory.setErrorListener(errorListener);
                 Templates templates = factory.newTemplates(new StreamSource(new StringReader(xslt)));
                 Transformer transformer = templates.newTransformer();

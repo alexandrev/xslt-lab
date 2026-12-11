@@ -4,6 +4,7 @@ import com.google.gson.*;
 import com.sun.net.httpserver.*;
 import com.xsltplayground.ext.CustomFunctions;
 import net.sf.saxon.lib.ErrorReporter;
+import net.sf.saxon.lib.Feature;
 import net.sf.saxon.lib.FeatureKeys;
 import net.sf.saxon.s9api.*;
 
@@ -22,12 +23,20 @@ public class SaxonDaemon {
     private static final Gson GSON = new Gson();
 
     static {
+        Sandbox.lockDownJaxp();
         PROCESSOR = new Processor(false);
         CustomFunctions.registerAll(PROCESSOR);
 
         TRACE_PROCESSOR = new Processor(false);
         TRACE_PROCESSOR.setConfigurationProperty(FeatureKeys.OPTIMIZATION_LEVEL, "0");
         CustomFunctions.registerAll(TRACE_PROCESSOR);
+
+        // Stylesheets come from anyone on the internet. Without this, doc(),
+        // unparsed-text(), collection() and xsl:include could read any file in
+        // the container (file:///proc/self/environ included). Only http(s).
+        for (Processor p : new Processor[]{PROCESSOR, TRACE_PROCESSOR}) {
+            p.setConfigurationProperty(Feature.ALLOWED_PROTOCOLS, "http,https");
+        }
 
         // Warm up both processors so the first real request pays no JVM class-loading cost
         String warmupXslt =
