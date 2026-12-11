@@ -3,11 +3,11 @@ entries:
   xslt-playground:
   - apiVersion: v2
     appVersion: 0.1.0
-    created: "2026-12-11T15:37:31.196337051Z"
+    created: "2026-12-11T15:47:08.843239756Z"
     description: Helm chart for xslt-playground frontend and backend
-    digest: b2d19860262b281de5ae8f8cca772a9fe3c8b304925d2c4dd3e589dfe3aa8fbd
+    digest: ef90ac8183d857f5121171684c2b5aa5c9ff32983b4162daa4a0d6154d155923
     name: xslt-playground
     urls:
     - https://blog.xsltplayground.com/xslt-playground-0.7.1.tgz
     version: 0.7.1
-generated: "2026-12-11T15:37:31.195742834Z"
+generated: "2026-12-11T15:47:08.842248555Z"
