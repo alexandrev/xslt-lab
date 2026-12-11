@@ -59,4 +59,4 @@ The trade-offs are in [Chrome removed XSLT: what broke and what to do](/blog/pos
 
 ## Check the stylesheet still works outside the browser
 
-Browser XSLT was always XSLT 1.0, with its own tolerances. Before moving it to a server or a polyfill, run the stylesheet and a sample input in [XSLT Playground](https://xsltplayground.com/?template=xml-to-html) with version 1.0. If the output matches what the browser showed, the rest is plumbing.
+Browser XSLT was always XSLT 1.0, with its own tolerances. Before moving it to a server or a polyfill, run the stylesheet and a sample input in [XSLT Playground](https://xsltplayground.com/?template=xml-to-html) with version 1.0. If the output matches what the browser showed, the rest is plumbing. For more than a couple of samples, [compare the old and new outputs across a folder of inputs](https://kotej.app/guides/test-xslt-migration-output/).

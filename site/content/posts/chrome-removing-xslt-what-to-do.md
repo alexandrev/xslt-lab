@@ -115,6 +115,8 @@ Output (exactly as returned):
 </table>
 ```
 
+One sample is a smoke test. Before switching over, run the old and the new setup on a folder of real inputs and compare every output: the steps are in [how to test an XSLT migration by comparing its output](https://kotej.app/guides/test-xslt-migration-output/).
+
 If it runs clean at 1.0, your server-side migration is low-risk — and once you are server-side you can optionally move to 2.0/3.0 and simplify the stylesheet (grouping, regex, sequences). If it errors, the [Saxon error triage guide](https://xsltplayground.com/blog/posts/xslt-common-errors/) maps each code to its fix.
 
 ## Related
