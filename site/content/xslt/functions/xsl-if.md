@@ -106,6 +106,25 @@ The `test` expression is evaluated in the current context and can reference cont
 Red, Green, Blue
 ```
 
+## xsl:if has no else
+
+There is no `xsl:else`. For "if this, otherwise that", use [xsl:choose](../xsl-choose) with one `xsl:when` and an `xsl:otherwise`:
+
+```xml
+<xsl:choose>
+  <xsl:when test="@stock &gt; 0">In stock</xsl:when>
+  <xsl:otherwise>Sold out</xsl:otherwise>
+</xsl:choose>
+```
+
+In XSLT 2.0 and later, a short either/or value fits in one XPath `if` expression instead:
+
+```xml
+<xsl:value-of select="if (@stock &gt; 0) then 'In stock' else 'Sold out'"/>
+```
+
+Two `xsl:if` elements with opposite tests also work, but the condition is written twice and the two can drift apart when one is edited.
+
 ## Notes
 
 - `xsl:if` cannot appear at the top level of a stylesheet; it is only valid inside a template body.

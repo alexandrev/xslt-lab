@@ -1,6 +1,6 @@
 ---
 title: "xsl:choose"
-seoTitle: "xsl:choose — if / else-if / else logic in XSLT"
+seoTitle: "xsl:choose: if-else in XSLT with xsl:when and xsl:otherwise"
 description: "Multi-branch conditional that evaluates xsl:when conditions in order and optionally falls back to xsl:otherwise."
 date: 2026-04-18T00:00:00Z
 version: "1.0"
@@ -22,6 +22,27 @@ The processor evaluates each `xsl:when` test in document order and instantiates 
 ## Attributes
 
 `xsl:choose` itself takes no attributes. Conditions are specified on the `xsl:when` children.
+
+## If-else in XSLT
+
+XSLT has no `xsl:else`, and [xsl:if](../xsl-if) has no else branch. `xsl:choose` is how you write if-else: the first `xsl:when` whose test is true runs, and `xsl:otherwise` runs when none is.
+
+```xml
+<!-- if / else -->
+<xsl:choose>
+  <xsl:when test="@type = 'credit'">+</xsl:when>
+  <xsl:otherwise>-</xsl:otherwise>
+</xsl:choose>
+
+<!-- if / else if / else -->
+<xsl:choose>
+  <xsl:when test="score &gt;= 90">A</xsl:when>
+  <xsl:when test="score &gt;= 70">B</xsl:when>
+  <xsl:otherwise>C</xsl:otherwise>
+</xsl:choose>
+```
+
+For a single value in XSLT 2.0 and later, the XPath expression `if (...) then ... else ...` is shorter: `select="if (@type = 'credit') then '+' else '-'"`.
 
 ## Examples
 

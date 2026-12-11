@@ -1,6 +1,6 @@
 ---
 title: "contains()"
-seoTitle: "contains() in XSLT — test whether a string contains another"
+seoTitle: "XSLT contains(): check if a string contains text (case-insensitive too)"
 description: "Returns true if the first string contains the second string as a substring, otherwise returns false."
 date: 2026-04-18T00:00:00Z
 version: "1.0"
@@ -105,6 +105,33 @@ If the second argument is an empty string, `contains()` always returns `true` be
 <xsl:if test="contains(@href, 'https')">
   <xsl:attribute name="secure">true</xsl:attribute>
 </xsl:if>
+```
+
+### Case-insensitive contains
+
+`contains()` is case-sensitive. In XSLT 2.0 and later, lower-case both sides:
+
+```xml
+<xsl:if test="contains(lower-case(title), 'xslt')">…</xsl:if>
+```
+
+XSLT 1.0 has no `lower-case()`, so map the letters yourself with `translate()`:
+
+```xml
+<xsl:variable name="upper" select="'ABCDEFGHIJKLMNOPQRSTUVWXYZ'"/>
+<xsl:variable name="lower" select="'abcdefghijklmnopqrstuvwxyz'"/>
+<xsl:if test="contains(translate(title, $upper, $lower), 'xslt')">…</xsl:if>
+```
+
+This only covers unaccented A–Z; add accented letters to both strings if your data has them.
+
+### Contains any of several values
+
+```xml
+<!-- XSLT 1.0 and later -->
+<xsl:if test="contains(@tags, 'urgent') or contains(@tags, 'blocker')">…</xsl:if>
+<!-- XSLT 2.0 and later: one regular expression -->
+<xsl:if test="matches(@tags, 'urgent|blocker')">…</xsl:if>
 ```
 
 ## Notes

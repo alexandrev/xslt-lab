@@ -1,6 +1,6 @@
 ---
 title: "substring()"
-seoTitle: "substring() in XSLT — extract part of a string by position"
+seoTitle: "XSLT substring(): extract part of a string (and text before or after a character)"
 description: "Extracts a portion of a string by start position and optional length, returning the resulting substring."
 date: 2026-04-18T00:00:00Z
 version: "1.0"
@@ -105,6 +105,18 @@ String positions in XPath are **1-based** (the first character is position 1). T
 <!-- Uppercase the first character, lowercase the rest -->
 <xsl:value-of select="concat(upper-case(substring(name, 1, 1)), lower-case(substring(name, 2)))"/>
 ```
+
+### Text before or after a character
+
+When the cut point is a character rather than a position, use `substring-before()` and `substring-after()` instead of computing positions:
+
+```xml
+<!-- "2026-12-11" -->
+<xsl:value-of select="substring-before(@date, '-')"/>   <!-- 2026 -->
+<xsl:value-of select="substring-after(@date, '-')"/>    <!-- 12-11 -->
+```
+
+Both look for the **first** occurrence. For the text after the **last** occurrence, such as a file extension, XSLT 2.0 and later can use `tokenize(@file, '\.')[last()]`. In XSLT 1.0 you need a recursive template.
 
 ## Notes
 

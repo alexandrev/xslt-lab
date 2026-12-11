@@ -51,6 +51,8 @@ Extracts a portion of a string. Arguments: string, start position (1-based), opt
 <xsl:value-of select="substring('ABCDEF', 4)"/>       <!-- DEF -->
 ```
 
+Edge cases, rounding of the start position and more examples: [XSLT substring() reference](/blog/xslt/functions/xpath-substring/).
+
 ### substring-before and substring-after
 
 Split a string on a delimiter.

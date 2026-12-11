@@ -1,5 +1,6 @@
 ---
 title: "xsl:copy"
+seoTitle: "xsl:copy vs xsl:copy-of: shallow and deep copy in XSLT"
 description: "Creates a shallow copy of the current node — the node itself but not its children or attributes — into the result tree."
 date: 2026-04-18T00:00:00Z
 version: "1.0"
@@ -108,6 +109,17 @@ When copying an element node, `xsl:copy` also copies the namespace nodes that ar
   <item pos="2">Beta</item>
 </items>
 ```
+
+## xsl:copy or xsl:copy-of?
+
+| | `xsl:copy` | [`xsl:copy-of`](../xsl-copy-of) |
+|---|---|---|
+| What is copied | The current node only (shallow) | The selected nodes with all attributes and descendants (deep) |
+| Has a `select` attribute | Only from XSLT 3.0 | Yes, required |
+| Content you add inside it | Yes: attributes, children, `xsl:apply-templates` | No, it is always empty |
+| Typical use | Identity transform: copy, then change some parts | Copy a whole subtree unchanged |
+
+Use `xsl:copy-of select="."` when nothing inside the node changes, and `xsl:copy` with `xsl:apply-templates` when some of it does.
 
 ## Notes
 

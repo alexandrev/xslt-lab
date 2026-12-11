@@ -1,5 +1,6 @@
 ---
 title: "count()"
+seoTitle: "XPath count(): count nodes and elements in XSLT, with examples"
 description: "Returns the number of nodes in a node-set or items in a sequence as an integer."
 date: 2026-04-18T00:00:00Z
 version: "1.0"
@@ -99,6 +100,21 @@ Common use cases include:
 <!-- Count books with more than 300 pages -->
 <xsl:value-of select="count(book[@pages > 300])"/>
 ```
+
+### Count distinct values
+
+`count()` counts nodes, so two elements with the same text count twice. To count different values, in XSLT 2.0 and later:
+
+```xml
+<!-- how many different countries appear in the orders -->
+<xsl:value-of select="count(distinct-values(order/@country))"/>
+```
+
+To count how many items each value has, group them with [xsl:for-each-group](../xsl-for-each-group) and use `count(current-group())`.
+
+### Test a count expression on its own
+
+To try an XPath expression like `count(//order[@status = 'open'])` against your document without writing a stylesheet, paste the XML into the [XPath tester](https://xsltplayground.com/xpath-tester/).
 
 ## Notes
 
