@@ -3670,6 +3670,14 @@ export default function App() {
           >
             ☕ Buy me a coffee
           </a>
+          <a
+            className="news-link"
+            href="mailto:sponsor@xsltplayground.com?subject=XSLT%20Playground%20for%20my%20team"
+            data-umami-event="team-contact"
+            data-umami-event-location="editor-footer"
+          >
+            Need something for your team?
+          </a>
           <a className="news-link" href="/sponsor/" title="Sponsor XSLT Playground">
             Sponsor
           </a>
