@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sponsor a feature or get support for your team — XSLT Playground</title>
+  <meta name="description" content="XSLT Playground stays free. If your team needs a feature, sponsor it and it ships for everyone; if XSLT is part of your job, get priority support." />
+  <link rel="canonical" href="https://xsltplayground.com/support/" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <meta property="og:title" content="Sponsor a feature · Support for your team" />
+  <meta property="og:description" content="XSLT Playground stays free. Sponsor the feature your team needs, or get priority support." />
+  <meta property="og:url" content="https://xsltplayground.com/support/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://xsltplayground.com/og-image.png" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; color: #21426c; background: #f5f7fb; }
+    a { color: #1d4ed8; }
+    header {
+      background: #21426c;
+      color: #fff;
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    header img { width: 28px; height: 28px; }
+    header a { color: #fff; text-decoration: none; font-weight: 700; font-size: 1rem; }
+    header nav { margin-left: auto; display: flex; gap: 1.25rem; font-size: 0.9rem; }
+    header nav a { color: #c8d8f0; font-weight: 400; }
+    .hero {
+      background: linear-gradient(135deg, #1a3a5c 0%, #0f5499 100%);
+      color: #fff;
+      padding: 3.5rem 1.5rem 3rem;
+      text-align: center;
+    }
+    .hero h1 { font-size: 2.1rem; margin: 0 0 1rem; line-height: 1.25; }
+    .hero p { color: #fff; font-size: 1.1rem; opacity: 0.92; max-width: 660px; margin: 0 auto 2rem; line-height: 1.6; }
+    .cta-btn {
+      display: inline-block;
+      background: #fff;
+      color: #21426c;
+      font-weight: 700;
+      padding: 0.85rem 2rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 1.05rem;
+    }
+    main { max-width: 900px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+    h2 { font-size: 1.4rem; margin: 2.75rem 0 0.75rem; color: #1a365d; }
+    p { line-height: 1.75; color: #374151; }
+    ul { color: #374151; line-height: 1.75; padding-left: 1.5rem; }
+    li { margin-bottom: 0.4rem; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 1rem;
+      margin: 1.25rem 0 0.5rem;
+    }
+    .stat {
+      background: #fff;
+      border: 1px solid #dde6f5;
+      border-radius: 10px;
+      padding: 1.1rem 1.25rem;
+    }
+    .stat strong { display: block; font-size: 1.75rem; color: #0f5499; margin-bottom: 0.2rem; }
+    .stat span { font-size: 0.9rem; color: #4b5563; line-height: 1.45; display: block; }
+    .note { font-size: 0.85rem; color: #4b5563; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+      margin: 1.25rem 0;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #dde6f5;
+      border-radius: 10px;
+      padding: 1.2rem 1.4rem;
+    }
+    .card h3 { margin: 0 0 0.4rem; font-size: 1.02rem; color: #21426c; }
+    .card p { margin: 0; font-size: 0.93rem; line-height: 1.6; }
+    .offer {
+      background: #fff;
+      border: 2px solid #0f5499;
+      border-radius: 12px;
+      padding: 1.5rem 1.75rem;
+      margin: 1.5rem 0;
+    }
+    .offer h3 { margin: 0 0 0.25rem; font-size: 1.2rem; }
+    .price { font-size: 2rem; font-weight: 700; color: #0f5499; margin: 0.4rem 0 0.2rem; }
+    .price small { font-size: 1rem; font-weight: 400; color: #4b5563; }
+    .offer ul { margin: 1rem 0 0; }
+    .preview {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: #fff;
+      border: 1px dashed #93a8c8;
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+      font-size: 0.92rem;
+      color: #374151;
+      margin: 0.75rem 0;
+      flex-wrap: wrap;
+    }
+    .preview .tag {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #4b5563;
+      border: 1px solid #c3cfe2;
+      border-radius: 4px;
+      padding: 0.05rem 0.4rem;
+    }
+    .contact {
+      background: #21426c;
+      color: #fff;
+      border-radius: 12px;
+      padding: 2rem 1.75rem;
+      text-align: center;
+      margin-top: 3rem;
+    }
+    .contact h2 { color: #fff; margin-top: 0; }
+    .contact p { color: #dbe7f7; }
+    .contact a.cta-btn { margin-top: 0.5rem; }
+    footer {
+      background: #21426c;
+      color: #c8d8f0;
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.88rem;
+    }
+    footer p { color: #c8d8f0; margin: 0; }
+    footer a { color: #93c5fd; }
+  </style>
+  <script defer src="https://umami.alexandre-vazquez.cloud/script.js" data-website-id="043e327b-723e-4efd-9ac9-46589219c706"></script>
+</head>
+<body>
+  <header>
+    <img src="/logo.svg" alt="" />
+    <a href="/">XSLT Playground</a>
+    <nav>
+      <a href="/">Editor</a>
+      <a href="https://xsltplayground.com/blog/">Blog</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <h1>Need something XSLT Playground doesn't do yet?</h1>
+    <p>The editor is free and stays free: nothing that works today will be limited or moved behind a paywall. If your team needs a feature, you can sponsor it. It gets built in days or weeks, and then everyone can use it.</p>
+    <a class="cta-btn" href="mailto:sponsor@xsltplayground.com?subject=Feature%20request" data-umami-event="support-cta" data-umami-event-cta="hero">Ask for a feature</a>
+  </section>
+
+  <main>
+    <h2>How it works</h2>
+    <ul>
+      <li><strong>Tell us what you need.</strong> Write to sponsor@xsltplayground.com with the feature and, if you can, a sample stylesheet and input (with test data, not real data).</li>
+      <li><strong>We agree on scope and price</strong> before any work starts. The amounts below are a guide; small things cost less.</li>
+      <li><strong>You pay once it is agreed</strong>, through Buy Me a Coffee. A receipt is available for your company's expenses.</li>
+      <li><strong>It ships for everyone.</strong> If you want, your company is credited in the release notes.</li>
+    </ul>
+
+    <h2>Features open for sponsoring</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>Step-through debugger</h3>
+        <p>Pause on a template or instruction, step through the transformation and see the context node and variable values at each step. Today the editor shows a trace after the run.</p>
+        <p style="margin-top:0.6rem"><strong>from $600</strong></p>
+      </div>
+      <div class="card">
+        <h3>XQuery tab</h3>
+        <p>Run XQuery 3.1 against your XML with the same Saxon processor, next to your stylesheets.</p>
+        <p style="margin-top:0.6rem"><strong>from $250</strong></p>
+      </div>
+      <div class="card">
+        <h3>Schematron validation</h3>
+        <p>Validate documents against Schematron rules, for example EN 16931 / Peppol for e-invoices, and see each failed assertion next to the document.</p>
+        <p style="margin-top:0.6rem"><strong>from $400</strong></p>
+      </div>
+      <div class="card">
+        <h3>XSL-FO to PDF preview</h3>
+        <p>Run your XSL-FO stylesheet and see the resulting PDF in the editor (Apache FOP).</p>
+        <p style="margin-top:0.6rem"><strong>from $500</strong></p>
+      </div>
+      <div class="card">
+        <h3>Private team workspaces</h3>
+        <p>Workspaces your team shares, with saved history, instead of share links that anyone with the link can open.</p>
+        <p style="margin-top:0.6rem"><strong>from $600</strong></p>
+      </div>
+      <div class="card">
+        <h3>Transformation API for CI</h3>
+        <p>Call the same processors from your build or tests with an API key, so a stylesheet is checked the way the editor checks it.</p>
+        <p style="margin-top:0.6rem"><strong>from $400</strong></p>
+      </div>
+    </div>
+    <p class="note">Something else? Ask. Requests for your own private deployment, data that must not leave your network, or integrations with your internal systems are discussed case by case.</p>
+
+    <div class="offer">
+      <h3>Priority support for teams</h3>
+      <p class="price">$49 <small>/ month per team</small></p>
+      <ul>
+        <li>Answers within one working day to questions about XSLT, XPath, Saxon and the editor</li>
+        <li>Bugs you report are fixed first</li>
+        <li>Help reviewing or migrating a stylesheet, for example after Chrome removed XSLT</li>
+        <li>Month to month; cancel at any time</li>
+      </ul>
+    </div>
+
+    <div class="contact">
+      <h2>Get in touch</h2>
+      <p>Describe the feature or the support you need. You will get an answer within two working days.</p>
+      <a class="cta-btn" href="mailto:sponsor@xsltplayground.com?subject=XSLT%20Playground%20for%20my%20team" data-umami-event="support-cta" data-umami-event-cta="contact">sponsor@xsltplayground.com</a>
+      <p style="margin-top:1.25rem">Just want to say thanks? <a href="https://buymeacoffee.com/alexandrev" style="color:#fff">Buy me a coffee</a>.</p>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 <a href="https://xsltplayground.com/">XSLT Playground</a> — Free Online XSLT Editor, Tester &amp; Validator</p>
+  </footer>
+</body>
+</html>
