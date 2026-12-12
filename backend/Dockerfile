@@ -73,14 +73,20 @@ COPY app.config .
 COPY start.sh .
 RUN chmod +x start.sh
 
-# Saxon 12 (XSLT 3.0) — port 8081
+# Saxon 12 (XSLT 3.0, XQuery 3.1, Schematron) — port 8081
+# SchXslt2 (MIT): its content/transpile.xsl turns a Schematron schema into the
+# validation stylesheet; the daemon reads it from the jar on its classpath. The
+# checksum pins the release Maven Central publishes.
 RUN mkdir -p /opt/saxon12 && \
     curl -fsSL --retry 3 --retry-all-errors -o /opt/saxon12/saxon-he.jar \
         https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/12.9/Saxon-HE-12.9.jar && \
     curl -fsSL --retry 3 --retry-all-errors -o /opt/saxon12/xmlresolver.jar \
         https://repo1.maven.org/maven2/org/xmlresolver/xmlresolver/4.5.0/xmlresolver-4.5.0.jar && \
     curl -fsSL --retry 3 --retry-all-errors -o /opt/saxon12/gson.jar \
-        https://repo1.maven.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar
+        https://repo1.maven.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar && \
+    curl -fsSL --retry 3 --retry-all-errors -o /opt/saxon12/schxslt2.jar \
+        https://repo1.maven.org/maven2/name/dmaus/schxslt/schxslt2/1.11.4/schxslt2-1.11.4.jar && \
+    echo "03bdbc5b1f30248f86027a9514a6ed05721e477b  /opt/saxon12/schxslt2.jar" | sha1sum -c -
 COPY --from=builder /tmp/custom-functions-12.jar /opt/saxon12/
 
 # Saxon 9.6 (XSLT 2.0) — port 8083

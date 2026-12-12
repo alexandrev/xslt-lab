@@ -98,6 +98,8 @@ public class SaxonDaemon {
         });
         int threads = Math.max(2, Runtime.getRuntime().availableProcessors());
         server.setExecutor(Executors.newFixedThreadPool(threads));
+        // Compile the Schematron transpiler before the first request needs it.
+        SchematronHandler.warmUp();
         server.start();
         System.out.println("SaxonDaemon ready on :" + port + " (threads=" + threads + ")");
     }
@@ -113,15 +115,21 @@ public class SaxonDaemon {
 
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
 
-            // XQuery requests carry "language":"xquery" and take their own path,
-            // so nothing below changes for XSLT. The cheap contains() check keeps
+            // XQuery and Schematron requests carry "language":"xquery" or
+            // "language":"schematron" and take their own path, so nothing
+            // below changes for XSLT. The cheap contains() check keeps
             // XSLT requests from being parsed twice.
             if (body.contains("\"language\"")) {
                 JsonObject peek = null;
                 try { peek = GSON.fromJson(body, JsonObject.class); } catch (Exception ignored) { }
-                if (peek != null && peek.has("language") && peek.get("language").isJsonPrimitive()
-                        && "xquery".equals(peek.get("language").getAsString())) {
+                String language = (peek != null && peek.has("language") && peek.get("language").isJsonPrimitive())
+                        ? peek.get("language").getAsString() : "";
+                if ("xquery".equals(language)) {
                     XQueryHandler.handle(exchange, peek);
+                    return;
+                }
+                if ("schematron".equals(language)) {
+                    SchematronHandler.handle(exchange, peek);
                     return;
                 }
             }
@@ -431,6 +439,364 @@ public class SaxonDaemon {
                 }
             }
             return false;
+        }
+    }
+
+    /**
+     * ISO Schematron validation on the same Saxon 12 processor. The editor
+     * text is the schema and the input XML is the document to validate.
+     * SchXslt2's transpile.xsl turns the schema into a validation stylesheet,
+     * which is compiled and run on the document; the SVRL report it writes is
+     * the result.
+     *
+     * Everything runs on PROCESSOR, so the sandbox installed in the static
+     * block covers it: sch:include/sch:extends are read with document() by
+     * the transpiler, and doc()/unparsed-text() in a rule run inside the
+     * validation stylesheet, all through the same resolvers (public http and
+     * https only). transpile.xsl itself is read once from the classpath as a
+     * stream: Saxon parses it directly, no resolver is asked for it, and the
+     * systemId given to it is not a scheme anything can be fetched from, so
+     * nothing a schema resolves against it can be loaded either.
+     */
+    static final class SchematronHandler {
+        private SchematronHandler() {}
+
+        static final String SCH_NS = "http://purl.oclc.org/dsdl/schematron";
+        static final String OLD_SCH_NS = "http://www.ascc.net/xml/schematron";
+        static final String XSLT_NS = "http://www.w3.org/1999/XSL/Transform";
+        static final String SCHXSLT_NS = "http://dmaus.name/ns/2023/schxslt";
+        /** Inside schxslt2-1.11.4.jar (name.dmaus.schxslt:schxslt2), on the daemon's classpath. */
+        static final String TRANSPILER_RESOURCE = "content/transpile.xsl";
+        static final String TRANSPILER_SYSTEM_ID = "classpath:/content/transpile.xsl";
+        // Base URIs of the user's schema and of the stylesheet made from it.
+        // Not http(s), so the sandbox refuses anything resolved against them.
+        static final String SCHEMA_SYSTEM_ID = "schema:/schema.sch";
+        static final String VALIDATOR_SYSTEM_ID = "schema:/validator.xsl";
+        private static final java.util.regex.Pattern DYNAMIC_ERROR = java.util.regex.Pattern.compile(
+                "Error code: (?:[\\w.-]+:)?(\\S+) Reason: (.*)$", java.util.regex.Pattern.DOTALL);
+
+        private static volatile XsltExecutable transpiler;
+
+        /** transpile.xsl compiled once; XsltExecutable is thread-safe. */
+        static XsltExecutable transpiler() throws SaxonApiException, IOException {
+            XsltExecutable t = transpiler;
+            if (t != null) return t;
+            synchronized (SchematronHandler.class) {
+                if (transpiler == null) {
+                    try (InputStream in = SaxonDaemon.class.getClassLoader().getResourceAsStream(TRANSPILER_RESOURCE)) {
+                        if (in == null) {
+                            throw new IOException("Schematron is not available: " + TRANSPILER_RESOURCE
+                                    + " (SchXslt2) is not on the classpath");
+                        }
+                        transpiler = PROCESSOR.newXsltCompiler().compile(new StreamSource(in, TRANSPILER_SYSTEM_ID));
+                    }
+                }
+                return transpiler;
+            }
+        }
+
+        static void warmUp() {
+            String schema = "<sch:schema xmlns:sch='" + SCH_NS + "' queryBinding='xslt2'>"
+                    + "<sch:pattern><sch:rule context='/*'><sch:assert test='true()' id='w'>x</sch:assert>"
+                    + "</sch:rule></sch:pattern></sch:schema>";
+            try {
+                validate(schema, "<root/>", Collections.emptyMap(), Collections.emptyMap());
+                System.out.println("SaxonDaemon: Schematron ready.");
+            } catch (Exception e) {
+                System.err.println("Schematron warm-up warning: " + e.getMessage());
+            }
+        }
+
+        /** A message for the person who wrote the schema, already worded. */
+        static final class UserError extends Exception {
+            UserError(String message) { super(message); }
+        }
+
+        static void handle(HttpExchange exchange, JsonObject req) throws IOException {
+            JsonObject response = new JsonObject();
+            int status = 200;
+            try {
+                String schema = req.has("xslt")   ? req.get("xslt").getAsString()   : "";
+                String source = req.has("source") ? req.get("source").getAsString() : "";
+                Map<String, String> params     = TransformHandler.jsonObjectToMap(req, "parameters");
+                Map<String, String> fileParams = TransformHandler.jsonObjectToMap(req, "fileParameters");
+                response.addProperty("result", validate(schema, source, params, fileParams));
+                response.addProperty("traceText", "");
+            } catch (UserError e) {
+                response.addProperty("error", e.getMessage());
+                status = 400;
+            } catch (Exception e) {
+                response.addProperty("error", e.toString());
+                status = 500;
+            }
+            byte[] respBytes = GSON.toJson(response).getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(status, respBytes.length);
+            try (OutputStream os = exchange.getResponseBody()) { os.write(respBytes); }
+        }
+
+        /** Returns the indented SVRL report. */
+        static String validate(String schema, String source, Map<String, String> params,
+                               Map<String, String> fileParams) throws UserError, IOException {
+            Processor proc = PROCESSOR;
+            if (schema.trim().isEmpty()) {
+                throw new UserError("The Schematron schema is empty");
+            }
+
+            // 1. The schema has to be XML, and ISO Schematron.
+            XdmNode schemaDoc;
+            try {
+                // A fixed base URI with a scheme nothing can be fetched from:
+                // without one Saxon resolves a relative sch:include against
+                // the daemon's working directory (refused, but it names the
+                // path in the error).
+                DocumentBuilder builder = proc.newDocumentBuilder();
+                builder.setLineNumbering(true);
+                schemaDoc = builder.build(new StreamSource(new StringReader(schema), SCHEMA_SYSTEM_ID));
+            } catch (SaxonApiException e) {
+                throw new UserError("The schema is not well-formed XML: " + format(e, true));
+            }
+            checkRoot(schemaDoc);
+
+            // 2. Schema -> validation stylesheet. A phase can be picked with a
+            // "phase" parameter; schema-level sch:let/sch:param become
+            // stylesheet parameters, set from the remaining rows below.
+            XdmNode validator;
+            StringBuilder halted = new StringBuilder();
+            try {
+                Xslt30Transformer tp = transpiler().load30();
+                quiet(proc, tp, halted);
+                String phase = params.get("phase");
+                if (phase != null && !phase.trim().isEmpty()) {
+                    tp.setStylesheetParameters(Collections.singletonMap(
+                            new QName(SCHXSLT_NS, "phase"), new XdmAtomicValue(phase.trim())));
+                }
+                tp.setGlobalContextItem(schemaDoc);
+                XdmDestination out = new XdmDestination();
+                out.setBaseURI(java.net.URI.create(VALIDATOR_SYSTEM_ID));
+                tp.applyTemplates(schemaDoc, out);
+                validator = out.getXdmNode();
+            } catch (SaxonApiException e) {
+                // Line numbers here point into transpile.xsl, not the schema.
+                throw new UserError("The schema could not be compiled: " + format(e, false, halted));
+            }
+
+            // 3. Compile it. Errors are in the schema's XPath (rule contexts,
+            // tests, lets); their line numbers would point into the generated
+            // stylesheet, so they are left out.
+            final List<String> compileErrors = new ArrayList<>();
+            final Set<String> seen = new LinkedHashSet<>();
+            ErrorReporter collector = error -> {
+                if (error == null || error.isWarning()) return;
+                StringBuilder sb = new StringBuilder();
+                QName code = error.getErrorCode();
+                if (code != null) sb.append(code.getLocalName()).append(": ");
+                String msg = error.getMessage();
+                sb.append(msg != null ? msg : "static error");
+                if (seen.add(sb.toString())) compileErrors.add(sb.toString());
+            };
+            XsltExecutable exec;
+            try {
+                XsltCompiler compiler = proc.newXsltCompiler();
+                compiler.setErrorReporter(new Runner.DeduplicatingErrorReporter(collector));
+                exec = compiler.compile(validator.asSource());
+            } catch (SaxonApiException e) {
+                // A syntax error in one of the schema's expressions is the
+                // usual cause; point at it in the schema, with its line.
+                String located = locateXPathError(proc, schemaDoc);
+                if (located != null) throw new UserError(located);
+                throw new UserError(!compileErrors.isEmpty()
+                        ? String.join("\n", compileErrors)
+                        : format(e, false));
+            }
+
+            // 4. The document to validate.
+            if (source == null || source.trim().isEmpty()) {
+                throw new UserError("No input XML was provided. Paste the XML document to validate "
+                        + "into the Input XML pane.");
+            }
+            XdmNode doc;
+            try {
+                doc = proc.newDocumentBuilder().build(new StreamSource(new StringReader(source)));
+            } catch (SaxonApiException e) {
+                throw new UserError("The input XML is not well-formed: " + format(e, true));
+            }
+
+            // 5. Validate.
+            try {
+                Xslt30Transformer vt = exec.load30();
+                quiet(proc, vt, halted);
+                Map<QName, XdmValue> lets = new LinkedHashMap<>();
+                for (Map.Entry<String, String> e : params.entrySet()) {
+                    if (!isNCName(e.getKey())) continue;
+                    lets.put(new QName(e.getKey()), letValue(e.getValue()));
+                }
+                for (Map.Entry<String, String> e : fileParams.entrySet()) {
+                    if (!isNCName(e.getKey())) continue;
+                    String val = e.getValue().trim();
+                    lets.put(new QName(e.getKey()), val.startsWith("<")
+                            ? proc.newDocumentBuilder().build(new StreamSource(new StringReader(val)))
+                            : letValue(val));
+                }
+                vt.setStylesheetParameters(lets);
+                vt.setGlobalContextItem(doc);
+                XdmDestination svrl = new XdmDestination();
+                vt.applyTemplates(doc, svrl);
+
+                StringWriter sw = new StringWriter();
+                Serializer ser = proc.newSerializer(sw);
+                ser.setOutputProperty(Serializer.Property.METHOD, "xml");
+                ser.setOutputProperty(Serializer.Property.INDENT, "yes");
+                ser.setOutputProperty(Serializer.Property.OMIT_XML_DECLARATION, "yes");
+                ser.serializeNode(svrl.getXdmNode());
+                return sw.toString();
+            } catch (SaxonApiException e) {
+                throw new UserError(format(e, false, halted));
+            }
+        }
+
+        private static void checkRoot(XdmNode schemaDoc) throws UserError {
+            XdmNode root = null;
+            for (XdmNode child : schemaDoc.children()) {
+                if (child.getNodeKind() == XdmNodeKind.ELEMENT) { root = child; break; }
+            }
+            if (root == null) throw new UserError("The schema has no root element");
+            QName name = root.getNodeName();
+            String ns = name.getNamespace();
+            if (SCH_NS.equals(ns) && "schema".equals(name.getLocalName())) return;
+            if (OLD_SCH_NS.equals(ns)) {
+                throw new UserError("This is a Schematron 1.5 schema (namespace " + OLD_SCH_NS
+                        + "). Only ISO Schematron is supported: change the namespace to " + SCH_NS + ".");
+            }
+            StringBuilder sb = new StringBuilder("Not a Schematron schema: the root element is <")
+                    .append(name.toString()).append(">");
+            if (!ns.isEmpty()) sb.append(" in the namespace ").append(ns);
+            sb.append(", and a schema starts with <sch:schema> in the namespace ").append(SCH_NS).append(".");
+            if (XSLT_NS.equals(ns)) sb.append(" This is an XSLT stylesheet: pick an XSLT version in the menu.");
+            throw new UserError(sb.toString());
+        }
+
+        private static final Set<String> XPATH_ATTRIBUTES = new HashSet<>(Arrays.asList(
+                "assert/test", "report/test", "let/value", "param/value", "value-of/select",
+                "name/path", "pattern/documents", "rule/context"));
+
+        /**
+         * Finds the first schema expression with a syntax or namespace-prefix
+         * error, compiling each on its own. Variables and functions are not
+         * judged (a let or an xsl:function declares them elsewhere), only
+         * XPST0003, XPST0081 and XTSE0340 (a rule context that is not a pattern).
+         */
+        static String locateXPathError(Processor proc, XdmNode schemaDoc) {
+            XPathCompiler xpc = proc.newXPathCompiler();
+            xpc.setAllowUndeclaredVariables(true);
+            List<XdmNode> elements = new ArrayList<>();
+            collectElements(schemaDoc, elements);
+            for (XdmNode el : elements) {
+                QName n = el.getNodeName();
+                if (SCH_NS.equals(n.getNamespace()) && "ns".equals(n.getLocalName())) {
+                    String prefix = el.getAttributeValue(new QName("prefix"));
+                    String uri = el.getAttributeValue(new QName("uri"));
+                    if (prefix != null && uri != null && !prefix.isEmpty()) xpc.declareNamespace(prefix, uri);
+                }
+            }
+            for (XdmNode el : elements) {
+                QName n = el.getNodeName();
+                if (!SCH_NS.equals(n.getNamespace())) continue;
+                for (XdmSequenceIterator<XdmNode> it = el.axisIterator(Axis.ATTRIBUTE); it.hasNext(); ) {
+                    XdmNode attr = it.next();
+                    String key = n.getLocalName() + "/" + attr.getNodeName().getLocalName();
+                    if (!XPATH_ATTRIBUTES.contains(key) || !attr.getNodeName().getNamespace().isEmpty()) continue;
+                    String expr = attr.getStringValue();
+                    try {
+                        if (key.equals("rule/context")) xpc.compilePattern(expr);
+                        else xpc.compile(expr);
+                    } catch (SaxonApiException e) {
+                        QName code = e.getErrorCode();
+                        String local = code != null ? code.getLocalName() : "";
+                        if (!local.equals("XPST0003") && !local.equals("XPST0081") && !local.equals("XTSE0340")) continue;
+                        String msg = e.getMessage() != null ? e.getMessage() : e.toString();
+                        if (msg.startsWith(local)) msg = msg.substring(local.length()).replaceFirst("^:\\s*", "");
+                        StringBuilder sb = new StringBuilder(local).append(": ").append(msg)
+                                .append(" in <sch:").append(n.getLocalName()).append(" ")
+                                .append(attr.getNodeName().getLocalName()).append("=\"").append(expr).append("\">");
+                        if (el.getLineNumber() > 0) sb.append(" (line ").append(el.getLineNumber()).append(")");
+                        return sb.toString();
+                    }
+                }
+            }
+            return null;
+        }
+
+        private static void collectElements(XdmNode node, List<XdmNode> out) {
+            for (XdmNode child : node.children()) {
+                if (child.getNodeKind() == XdmNodeKind.ELEMENT) {
+                    out.add(child);
+                    collectElements(child, out);
+                }
+            }
+        }
+
+        /**
+         * No console output, and xsl:result-document never reaches a file.
+         * The text of a terminating xsl:message is kept in `halted`: SchXslt2
+         * reports what went wrong that way (a dynamic error in a rule, an
+         * unsupported construct), and Saxon's exception only says "terminated
+         * by xsl:message".
+         */
+        private static void quiet(Processor proc, Xslt30Transformer t, StringBuilder halted) {
+            t.setMessageHandler(message -> {
+                if (message.isTerminate()) {
+                    halted.setLength(0);
+                    halted.append(message.getStringValue().trim());
+                }
+            });
+            t.setResultDocumentHandler(uri -> proc.newSerializer(new StringWriter()));
+        }
+
+        /**
+         * A parameter row as the value of a schema-level sch:let. The let
+         * becomes an xsl:param, usually without a type, so the value keeps
+         * the type it is given: a number when it reads as one (a tolerance,
+         * a limit, compared with le/gt), a string otherwise (a code).
+         */
+        static XdmAtomicValue letValue(String v) {
+            String t = v.trim();
+            try {
+                if (t.matches("[+-]?\\d+")) return new XdmAtomicValue(new java.math.BigInteger(t).longValueExact());
+                if (t.matches("[+-]?(\\d+\\.\\d*|\\.\\d+)")) return new XdmAtomicValue(new java.math.BigDecimal(t));
+            } catch (ArithmeticException | NumberFormatException ignored) {
+                // too big for a long: keep it as text
+            }
+            return new XdmAtomicValue(v);
+        }
+
+        private static boolean isNCName(String s) {
+            return s != null && net.sf.saxon.om.NameChecker.isValidNCName(s);
+        }
+
+        static String format(SaxonApiException e, boolean withLine) {
+            return format(e, withLine, null);
+        }
+
+        /** "CODE: message (line N)", the shape every other error has. */
+        static String format(SaxonApiException e, boolean withLine, CharSequence halted) {
+            StringBuilder sb = new StringBuilder();
+            QName code = e.getErrorCode();
+            String msg = e.getMessage() != null ? e.getMessage() : e.toString();
+            if (halted != null && halted.length() > 0) {
+                msg = halted.toString();
+                // A dynamic error in a rule: "Running the ISO Schematron
+                // validation failed with a dynamic error. Error code: err:X
+                // Reason: Y" reads better as "X: Y".
+                java.util.regex.Matcher m = DYNAMIC_ERROR.matcher(msg);
+                if (m.find()) return m.group(1) + ": " + m.group(2);
+            }
+            if (code != null && !msg.startsWith(code.getLocalName())) {
+                sb.append(code.getLocalName()).append(": ");
+            }
+            sb.append(msg);
+            if (withLine && e.getLineNumber() > 0) sb.append(" (line ").append(e.getLineNumber()).append(")");
+            return sb.toString();
         }
     }
 }

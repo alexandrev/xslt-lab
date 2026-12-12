@@ -66,12 +66,15 @@ var (
 // default daemon); anything unrecognized is "invalid". XQuery ("xquery-3.1"
 // on the wire) is labelled "xquery"; the label maps to itself so that values
 // already normalized, as logTransformError receives them, stay valid.
+// Schematron is "schematron" both on the wire and as a label.
 func normalizeVersion(v string) string {
 	switch v {
 	case "1.0", "2.0", "3.0":
 		return v
 	case XQueryVersion, "xquery":
 		return "xquery"
+	case SchematronVersion:
+		return SchematronVersion
 	case "":
 		return "3.0"
 	default:

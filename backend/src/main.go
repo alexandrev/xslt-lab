@@ -92,13 +92,19 @@ func decodeSourceXML(val string) string {
 // carries "language":"xquery".
 const XQueryVersion = "xquery-3.1"
 
-const unsupportedVersionMsg = "unsupported version: must be 1.0, 2.0, 3.0 or " + XQueryVersion
+// SchematronVersion is the version value the frontend sends to validate the
+// input XML against the editor's text as an ISO Schematron schema. It is also
+// the metric label. The Saxon 12 daemon runs it when the daemon request
+// carries "language":"schematron" (transpiled with SchXslt2, then applied).
+const SchematronVersion = "schematron"
+
+const unsupportedVersionMsg = "unsupported version: must be 1.0, 2.0, 3.0, " + XQueryVersion + " or " + SchematronVersion
 
 // isSupportedVersion reports whether a request's version field is one the
 // /transform endpoint accepts. Empty means the default, 3.0.
 func isSupportedVersion(v string) bool {
 	switch v {
-	case "", "1.0", "2.0", "3.0", XQueryVersion:
+	case "", "1.0", "2.0", "3.0", XQueryVersion, SchematronVersion:
 		return true
 	}
 	return false
@@ -116,7 +122,7 @@ func versionParam(label string) string {
 // daemonRoute says which daemon runs a request and how. version is the
 // normalized label. traceEngine is non-empty when a trace was asked for and is
 // not produced the normal way ("unavailable" or "saxon12-compat"); language
-// is "xquery" for XQuery and empty for XSLT, and sendTrace is whether the
+// is "xquery" or "schematron" for those and empty for XSLT, and sendTrace is whether the
 // daemon is asked to trace at all.
 func daemonRoute(version string, trace bool) (port, traceEngine, language string, sendTrace bool) {
 	port = "8081" // Saxon 12 — XSLT 3.0 (default)
@@ -149,6 +155,15 @@ func daemonRoute(version string, trace bool) (port, traceEngine, language string
 		if trace {
 			traceEngine = "unavailable"
 		}
+	case SchematronVersion:
+		// Validation runs on Saxon 12 as well. The stylesheet it runs is
+		// generated from the schema, so a trace of it would mean nothing to
+		// the person who wrote the schema.
+		language = "schematron"
+		sendTrace = false
+		if trace {
+			traceEngine = "unavailable"
+		}
 	}
 	return port, traceEngine, language, sendTrace
 }
@@ -162,6 +177,10 @@ func daemonRoute(version string, trace bool) (port, traceEngine, language string
 // still what gets logged and classified.
 func explainMissingInput(version, sourceXML, msg string) (string, bool) {
 	if strings.TrimSpace(sourceXML) != "" {
+		return "", false
+	}
+	if version == SchematronVersion {
+		// The daemon words its own message for a missing document.
 		return "", false
 	}
 	lower := strings.ToLower(msg)
@@ -323,6 +342,26 @@ func classifyTransformError(msg string) (code, class string) {
 	return code, class
 }
 
+// classifySchematronError corrects the generic classification for messages
+// the Schematron path words itself: a schema that does not parse carries
+// SXXP0003 like a broken input document, but it is the author's schema.
+func classifySchematronError(errMsg, code, class string) (string, string) {
+	switch {
+	case strings.HasPrefix(errMsg, "The input XML is not well-formed"):
+		return code, "input_xml"
+	case strings.HasPrefix(errMsg, "No input XML was provided"):
+		return "NO_SOURCE", "input_xml"
+	case strings.HasPrefix(errMsg, "The schema"),
+		strings.HasPrefix(errMsg, "Not a Schematron schema"),
+		strings.HasPrefix(errMsg, "This is a Schematron 1.5 schema"):
+		if code == "" || code == "OTHER" || code == "COMPILE" {
+			code = "SCHEMA"
+		}
+		return code, "stylesheet"
+	}
+	return code, class
+}
+
 func containsAny(s string, subs []string) bool {
 	for _, sub := range subs {
 		if strings.Contains(s, sub) {
@@ -351,6 +390,9 @@ func parseHotspot(line string) (Hotspot, bool) {
 
 func logTransformError(classOverride, version, errMsg string, req TransformRequest, sourceXML, sourceKey, clientIP string) {
 	code, class := classifyTransformError(errMsg)
+	if normalizeVersion(version) == SchematronVersion {
+		code, class = classifySchematronError(errMsg, code, class)
+	}
 	if classOverride != "" {
 		class = classOverride
 	}

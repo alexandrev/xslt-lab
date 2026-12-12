@@ -19,7 +19,7 @@ supervise() {
   ) &
 }
 
-# ── Saxon 12 — XSLT 3.0 (port 8081) ─────────────────────────────────────────
+# ── Saxon 12 — XSLT 3.0, XQuery 3.1, Schematron (port 8081) ─────────────────
 supervise SaxonDaemon java \
   -Xms64m -Xmx256m \
   -XX:+UseSerialGC \

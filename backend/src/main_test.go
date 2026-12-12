@@ -153,7 +153,7 @@ func TestTransformRejectsInvalidVersion(t *testing.T) {
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", rec.Code)
 	}
-	if !strings.Contains(rec.Body.String(), "unsupported version") || !strings.Contains(rec.Body.String(), "xquery-3.1") {
+	if !strings.Contains(rec.Body.String(), "unsupported version") || !strings.Contains(rec.Body.String(), "xquery-3.1") || !strings.Contains(rec.Body.String(), "schematron") {
 		t.Fatalf("expected version error message, got: %s", rec.Body.String())
 	}
 }
@@ -175,7 +175,7 @@ func TestTransformAcceptsValidVersions(t *testing.T) {
 		c.JSON(http.StatusOK, gin.H{"result": "ok"})
 	})
 
-	for _, version := range []string{"1.0", "2.0", "3.0", "", "xquery-3.1"} {
+	for _, version := range []string{"1.0", "2.0", "3.0", "", "xquery-3.1", "schematron"} {
 		body := `{"xslt":"<xsl:stylesheet/>","version":"` + version + `","parameters":{}}`
 		req := httptest.NewRequest(http.MethodPost, "/transform", bytes.NewBufferString(body))
 		req.Header.Set("Content-Type", "application/json")
