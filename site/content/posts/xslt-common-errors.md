@@ -1,5 +1,6 @@
 ---
 title: "XSLT error messages explained: the 17 most common Saxon errors and how to fix each one"
+seoTitle: "XSLT errors and compile errors: the 17 most common Saxon messages and fixes"
 description: "A practical triage guide to XSLT and Saxon errors — XPST0017, XPTY0004, XPDY0002, 'Content is not allowed in prolog' and more: what each means and the fastest fix."
 date: 2026-07-02T00:00:00Z
 tags: ["xslt", "saxon", "errors", "debugging"]
@@ -19,7 +20,7 @@ tags: ["xslt", "saxon", "errors", "debugging"]
 | `FO…` | Function library | A standard function rejected its input |
 | `SXXP0003` / SAXParseException | XML parser | Input is not well-formed XML |
 
-## Stylesheet won't compile (static errors)
+## XSLT compile errors: the stylesheet won't compile (static errors)
 
 - **[XPST0017 — Cannot find a matching N-argument function](/blog/xslt/errors/xpst0017/)** — unknown function or wrong arity; very often a 2.0/3.0 function running as XSLT 1.0.
 - **[XPST0081 — Namespace prefix has not been declared](/blog/xslt/errors/xpst0081/)** — the prefix must be declared in the *stylesheet*, not just the source.
