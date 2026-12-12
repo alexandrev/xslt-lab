@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Schematron Validator Online — Validate XML, EN 16931 and Peppol Rules | XSLT Playground</title>
+  <meta name="description" content="Validate XML against ISO Schematron online. Paste a schema and a document and get every failed assertion with its id, location and message. Runs the official EN 16931 and Peppol BIS rules on Saxon HE 12.9. Free, no install." />
+  <link rel="canonical" href="https://xsltplayground.com/schematron-validator/" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <meta property="og:title" content="Schematron Validator Online — EN 16931 and Peppol rules" />
+  <meta property="og:description" content="Validate XML against ISO Schematron on Saxon HE 12.9 and see every failed assertion. Works with the official EN 16931 and Peppol BIS rules. Free, no install." />
+  <meta property="og:url" content="https://xsltplayground.com/schematron-validator/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://xsltplayground.com/og-image.png" />
+  <script type="application/ld+json">
+  [
+    {
+      "@context": "https://schema.org",
+      "@type": ["WebApplication", "SoftwareApplication"],
+      "name": "Schematron Validator Online",
+      "url": "https://xsltplayground.com/schematron-validator/",
+      "description": "Free online ISO Schematron validator on Saxon HE 12.9 and SchXslt2. Validate XML, including UBL invoices against the EN 16931 and Peppol BIS rules, and read every failed assertion.",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Any",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "XSLT Online", "item": "https://xsltplayground.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Schematron Validator Online", "item": "https://xsltplayground.com/schematron-validator/" }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do I validate XML against Schematron online?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open the editor, choose Schematron in the version menu, paste the schema (the .sch file) in the main editor and the XML document in the Input XML panel. The result shows each failed assertion and successful report with its id, flag, location and message, with the full SVRL report below."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I validate a Peppol or EN 16931 invoice?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Paste the official CEN-EN16931-UBL.sch or PEPPOL-EN16931-UBL.sch from the OpenPeppol peppol-bis-invoice-3 repository as the schema and the UBL invoice as the input. Each schema is one layer: run EN 16931 and Peppol separately, as the official validators do. XSD validation of the UBL structure is a separate step this tool does not do."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which Schematron version is supported?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ISO Schematron with the xslt2 or xslt3 query binding, compiled with SchXslt2 and run on Saxon HE 12.9. Phases, variables (sch:let), abstract rules and patterns, sch:value-of in messages and xsl:function inside the schema work. Schematron 1.5 (the old namespace) is not supported."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is my invoice sent to a server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Validation runs on our server, so do not paste invoices with real personal or commercial data; use a test invoice or remove the confidential values first."
+          }
+        }
+      ]
+    }
+  ]
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; color: #21426c; background: #f5f7fb; }
+    a { color: #2563eb; }
+    header {
+      background: #21426c;
+      color: #fff;
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    header img { width: 28px; height: 28px; }
+    header a { color: #fff; text-decoration: none; font-weight: 700; font-size: 1rem; }
+    header nav { margin-left: auto; display: flex; gap: 1.25rem; font-size: 0.9rem; }
+    header nav a { color: #c8d8f0; font-weight: 400; }
+    .hero {
+      background: linear-gradient(135deg, #21426c 0%, #1e5fa8 100%);
+      color: #fff;
+      padding: 3.5rem 1.5rem 3rem;
+      text-align: center;
+    }
+    .hero h1 { font-size: 2.2rem; margin: 0 0 1rem; }
+    .hero p { color: #fff; font-size: 1.15rem; opacity: 0.9; max-width: 640px; margin: 0 auto 2rem; }
+    .cta-btn {
+      display: inline-block;
+      background: #fff;
+      color: #21426c;
+      font-weight: 700;
+      padding: 0.85rem 2rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 1.05rem;
+      transition: background 0.2s;
+    }
+    .cta-btn:hover { background: #e8f0fe; }
+    .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 20px;
+      padding: 0.2rem 0.8rem;
+      font-size: 0.82rem;
+      margin-bottom: 1rem;
+    }
+    main { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+    h2 { font-size: 1.4rem; margin: 2.5rem 0 0.6rem; color: #1a365d; }
+    h3 { font-size: 1.1rem; margin: 2rem 0 0.4rem; color: #21426c; }
+    p { line-height: 1.75; color: #374151; }
+    ul, ol { color: #374151; line-height: 1.75; padding-left: 1.5rem; }
+    li { margin-bottom: 0.4rem; }
+    code { background: #eef2ff; padding: 0.1em 0.35em; border-radius: 3px; font-size: 0.9em; }
+    pre { background: #1e293b; color: #e2e8f0; padding: 1rem 1.25rem; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+    pre code { background: none; padding: 0; color: inherit; font-size: 0.86rem; }
+    .open-link { font-weight: 700; }
+    dl dt { font-weight: 700; margin-top: 1.4rem; color: #21426c; }
+    dl dd { margin: 0.25rem 0 0; color: #374151; line-height: 1.7; }
+    .nav-versions { display: flex; gap: 1rem; margin: 2rem 0; flex-wrap: wrap; }
+    .nav-versions a {
+      padding: 0.5rem 1.2rem;
+      border: 2px solid #21426c;
+      border-radius: 6px;
+      text-decoration: none;
+      color: #21426c;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .nav-versions a.active { background: #21426c; color: #fff; }
+    .callout {
+      background: #eff6ff;
+      border-left: 4px solid #2563eb;
+      padding: 1rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1.5rem 0;
+    }
+    .callout strong { color: #1d4ed8; }
+    footer {
+      background: #21426c;
+      color: #c8d8f0;
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.88rem;
+    }
+    footer p { color: #c8d8f0; margin: 0; }
+    footer a { color: #93c5fd; }
+    .ea-slot {
+      margin: 0 0 1.5rem;
+      min-height: 90px;
+    }
+    .ea-slot .ethical-ad { max-width: 100%; }
+  </style>
+  <script async src="https://media.ethicalads.io/media/client/ethicalads.min.js"></script>
+  <!-- Umami: self-hosted, cookieless. The landing pages had no analytics at
+       all, so their traffic was invisible outside Search Console. -->
+  <script defer src="https://umami.alexandre-vazquez.cloud/script.js" data-website-id="043e327b-723e-4efd-9ac9-46589219c706"></script>
+</head>
+<body>
+  <header>
+    <img src="/logo.svg" alt="XSLT Playground logo" />
+    <a href="/?utm_source=xsltplayground\&amp;utm_medium=landing\&amp;utm_campaign=schematron-validator">XSLT Playground</a>
+    <nav>
+      <a href="/?utm_source=xsltplayground\&amp;utm_medium=landing\&amp;utm_campaign=schematron-validator">Editor</a>
+      <a href="/xslt-3-0/">XSLT 3.0</a>
+      <a href="/xquery-tester/">XQuery</a>
+      <a href="https://xsltplayground.com/blog/">Blog</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div class="badge">ISO Schematron · SchXslt2 · Saxon HE 12.9</div>
+    <h1>Schematron Validator Online</h1>
+    <p>Validate XML against a Schematron schema and see every failed assertion with its id, location and message. Runs the official EN 16931 and Peppol BIS rules. Nothing to install, no account.</p>
+    <a class="cta-btn" href="https://xsltplayground.com/?template=schematron&amp;utm_source=xsltplayground\&amp;utm_medium=landing\&amp;utm_campaign=schematron-validator">Open the Schematron Validator →</a>
+  </div>
+
+  <main>
+    <div class="nav-versions">
+      <a href="/?utm_source=xsltplayground\&amp;utm_medium=landing\&amp;utm_campaign=schematron-validator">Editor</a>
+      <a href="/xslt-3-0/">XSLT 3.0</a>
+      <a href="/xpath-tester/">XPath Tester</a>
+      <a href="/xquery-tester/">XQuery Tester</a>
+      <a href="/schematron-validator/" class="active">Schematron Validator</a>
+    </div>
+
+    <!-- One EthicalAds unit: their policy allows a single ad per page, above or
+         below the main content but never inside it. -->
+    <div class="ea-slot">
+      <div class="ethical-ad" data-ea-publisher="xsltplaygroundcom" data-ea-campaign-types="paid|publisher-house" data-ea-type="image"></div>
+    </div>
+
+    <h2>What is Schematron?</h2>
+    <p>
+      Schematron is a rule language for XML. Where an XSD checks structure (which elements, in what
+      order, of what type), a Schematron schema checks things an XSD cannot express: that line amounts
+      add up to the total, that a code comes from a list, that one field is present whenever another
+      is. Each rule picks nodes with an XPath <code>context</code>, and each <code>sch:assert</code> is
+      a test that must hold there. The result is an SVRL report listing every assertion that failed.
+    </p>
+    <p>
+      Schematron runs by being compiled into an XSLT stylesheet, which is why it fits here: the editor
+      compiles your schema with <a href="https://github.com/schxslt/schxslt2">SchXslt2</a> and runs the
+      result on Saxon HE 12.9, the same processor as XSLT 3.0.
+    </p>
+
+    <h2>How to Validate</h2>
+    <ol>
+      <li>Open the <a href="https://xsltplayground.com/?template=schematron&amp;utm_source=xsltplayground\&amp;utm_medium=landing\&amp;utm_campaign=schematron-validator">Schematron template</a>, or pick <strong>Schematron</strong> in the editor's version menu.</li>
+      <li>Paste the schema (<code>.sch</code>) in the main editor and the XML to check in the Input XML panel.</li>
+      <li>The result shows <strong>“Valid: no failed assertions”</strong> or one entry per failed assertion and successful report: its id, flag, the message and where in the document it fired. The full SVRL is below it.</li>
+      <li>A parameter row named <code>phase</code> selects a phase; other rows override the schema's top-level <code>sch:let</code> variables.</li>
+    </ol>
+
+    <h2>Example: invoice business rules</h2>
+    <p>
+      The template is a small schema we wrote with four rules modelled on EN 16931: the invoice has a
+      number and an issue date, the line amounts add up to the total, and each VAT category code
+      comes from the list. It is a demo, not the official rule set.
+    </p>
+    <pre><code>&lt;sch:schema xmlns:sch="http://purl.oclc.org/dsdl/schematron" queryBinding="xslt2"&gt;
+  &lt;sch:title&gt;Invoice business rules (demo modelled on EN 16931)&lt;/sch:title&gt;
+  &lt;sch:ns prefix="xs" uri="http://www.w3.org/2001/XMLSchema"/&gt;
+  &lt;sch:ns prefix="inv" uri="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"/&gt;
+  &lt;sch:ns prefix="cac" uri="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"/&gt;
+  &lt;sch:ns prefix="cbc" uri="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"/&gt;
+
+  &lt;!-- Rounding tolerance for amount checks. A parameter row named
+       "tolerance" overrides it. --&gt;
+  &lt;sch:let name="tolerance" value="0.01"/&gt;
+
+  &lt;sch:pattern id="invoice-rules"&gt;
+    &lt;sch:rule context="/inv:Invoice"&gt;
+      &lt;sch:assert id="INV-01" flag="fatal" test="normalize-space(cbc:ID) != ''"&gt;
+        An invoice shall have an invoice number (cbc:ID). Compare EN 16931 BR-02.
+      &lt;/sch:assert&gt;
+      &lt;sch:assert id="INV-02" flag="fatal" test="cbc:IssueDate castable as xs:date"&gt;
+        An invoice shall have an issue date written as YYYY-MM-DD (cbc:IssueDate). Compare BR-03.
+      &lt;/sch:assert&gt;
+      &lt;sch:let name="lines" value="sum(cac:InvoiceLine/cbc:LineExtensionAmount)"/&gt;
+      &lt;sch:let name="total" value="number(cac:LegalMonetaryTotal/cbc:LineExtensionAmount)"/&gt;
+      &lt;sch:assert id="INV-03" flag="fatal" test="abs($lines - $total) le $tolerance"&gt;
+        The line amounts add up to &lt;sch:value-of select="$lines"/&gt;, but the invoice total
+        (LegalMonetaryTotal/LineExtensionAmount) says &lt;sch:value-of select="$total"/&gt;. Compare BR-CO-10.
+      &lt;/sch:assert&gt;
+    &lt;/sch:rule&gt;
+
+    &lt;sch:rule context="cac:ClassifiedTaxCategory | cac:TaxCategory"&gt;
+      &lt;sch:assert id="INV-04" flag="fatal" test="cbc:ID = ('S', 'Z', 'E', 'AE', 'K', 'G', 'O')"&gt;
+        VAT category code "&lt;sch:value-of select="cbc:ID"/&gt;" is not one of S, Z, E, AE, K, G, O.
+      &lt;/sch:assert&gt;
+    &lt;/sch:rule&gt;
+
+    &lt;sch:rule context="cac:InvoiceLine"&gt;
+      &lt;sch:report id="INV-05" flag="warning" role="warning" test="number(cbc:LineExtensionAmount) = 0"&gt;
+        Invoice line &lt;sch:value-of select="cbc:ID"/&gt; has a zero amount.
+      &lt;/sch:report&gt;
+    &lt;/sch:rule&gt;
+  &lt;/sch:pattern&gt;
+&lt;/sch:schema&gt;</code></pre>
+    <p>Its sample invoice has two lines of 120.00 and 80.00, a total of 210.00, and VAT category <code>X</code> on the second line. The validator reports these two failed assertions:</p>
+    <pre><code>INV-03 (fatal)  The line amounts add up to 200, but the invoice total
+                (LegalMonetaryTotal/LineExtensionAmount) says 210. Compare BR-CO-10.
+                at /Invoice[1]
+
+INV-04 (fatal)  VAT category code "X" is not one of S, Z, E, AE, K, G, O.
+                at /Invoice[1]/InvoiceLine[2]/Item[1]/ClassifiedTaxCategory[1]</code></pre>
+    <p>Fix the total to 200.00 and the code to <code>S</code>, and the result turns into “Valid: no failed assertions”. A parameter row <code>tolerance</code> set to <code>20</code> makes the amount rule accept the difference.</p>
+    <p><a class="open-link" href="https://xsltplayground.com/?template=schematron&amp;utm_source=xsltplayground\&amp;utm_medium=landing\&amp;utm_campaign=schematron-validator">Open in the editor →</a></p>
+
+    <h2>Validate a Peppol or EN 16931 Invoice</h2>
+    <p>
+      The official rules are Schematron files that work as they are. Take them from the
+      <a href="https://github.com/OpenPeppol/peppol-bis-invoice-3/tree/master/rules/sch">OpenPeppol peppol-bis-invoice-3 repository</a>:
+    </p>
+    <ul>
+      <li><strong><code>CEN-EN16931-UBL.sch</code></strong>: the European EN 16931 rules (<code>BR-*</code>, <code>BR-CO-*</code>, code lists) for a UBL invoice or credit note.</li>
+      <li><strong><code>PEPPOL-EN16931-UBL.sch</code></strong>: the Peppol BIS Billing 3.0 rules (<code>PEPPOL-EN16931-R*</code>) on top of them.</li>
+    </ul>
+    <p>
+      Paste one of them as the schema and the UBL invoice as the input. We checked both with the
+      repository's own <code>base-example.xml</code>: it passes, and with the issue date removed
+      the EN 16931 rules report <code>[BR-03]-An Invoice shall have an Invoice issue date (BT-2).</code>
+      Without a buyer reference or order reference, the Peppol rules report
+      <code>PEPPOL-EN16931-R003</code>. Each run takes about a second.
+    </p>
+    <div class="callout">
+      <strong>Two things to know.</strong>
+      Run the EN 16931 and Peppol files one after the other: each is one validation layer, as in the
+      official validators. And Schematron does not check the UBL structure itself; that is the XSD's
+      job, which this tool does not do. The invoice goes to our server, so use a test invoice, not one
+      with real customer data.
+    </div>
+    <p>
+      For how the layers fit together and how compiled Schematron becomes XSLT, see
+      <a href="https://xsltplayground.com/blog/posts/validate-peppol-schematron-xslt-online/">Validate Peppol / EN 16931 invoices online</a>.
+    </p>
+
+    <h2>What Is Supported</h2>
+    <ul>
+      <li><strong>ISO Schematron</strong> with <code>queryBinding="xslt2"</code> or <code>"xslt3"</code>: patterns, rules, asserts and reports, phases, <code>sch:let</code>, abstract rules and patterns, <code>sch:value-of</code> and <code>sch:name</code> in messages, diagnostics, and <code>xsl:function</code> declared in the schema.</li>
+      <li>Errors in the schema come back with their code and line in your text, for example <code>XPST0081</code> for a prefix with no <code>sch:ns</code>.</li>
+      <li><strong>Not available:</strong> Schematron 1.5 (the old <code>http://www.ascc.net/xml/schematron</code> namespace); <code>sch:include</code> of local files, since there is no file system to read from; XSD validation.</li>
+      <li>A validation that runs longer than about 8 seconds is stopped.</li>
+    </ul>
+
+    <h2>Frequently Asked Questions</h2>
+    <dl>
+      <dt>How do I validate XML against Schematron online?</dt>
+      <dd>Choose <strong>Schematron</strong> in the editor's version menu, paste the schema in the main editor and the XML in the Input XML panel. Each failed assertion is listed with its id, location and message.</dd>
+
+      <dt>Can I validate a Peppol or EN 16931 invoice?</dt>
+      <dd>Yes. Paste <code>CEN-EN16931-UBL.sch</code> or <code>PEPPOL-EN16931-UBL.sch</code> from the OpenPeppol repository as the schema and the UBL invoice as the input, one layer at a time.</dd>
+
+      <dt>Which Schematron version is supported?</dt>
+      <dd>ISO Schematron with the xslt2 or xslt3 query binding, compiled with SchXslt2 and run on Saxon HE 12.9. Schematron 1.5 is not supported.</dd>
+
+      <dt>Is my invoice sent to a server?</dt>
+      <dd>Yes. Do not paste invoices with real personal or commercial data; use a test invoice.</dd>
+    </dl>
+
+    <h2>Also Available</h2>
+    <p>Debugging a rule's XPath? The <a href="/xpath-tester/">XPath Tester</a> lists every match. Have an already compiled Schematron stylesheet? Run it in the <a href="/xslt-3-0/">XSLT 3.0 tester</a> or the <a href="/xslt-2-0/">XSLT 2.0 tester</a>.</p>
+    <p><a class="cta-btn" style="background:#21426c;color:#fff" href="https://xsltplayground.com/?template=schematron&amp;utm_source=xsltplayground\&amp;utm_medium=landing\&amp;utm_campaign=schematron-validator">Open the Schematron Validator →</a></p>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 <a href="https://xsltplayground.com/?utm_source=xsltplayground\&amp;utm_medium=landing\&amp;utm_campaign=schematron-validator">XSLT Playground</a> — Free Online XSLT Editor, Tester &amp; Validator</p>
+  </footer>
+</body>
+</html>
