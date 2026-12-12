@@ -7,6 +7,8 @@ tags: ["xslt", "schematron", "peppol", "en16931", "validation", "svrl"]
 
 **Quick answer:** Peppol BIS and EN 16931 invoice validation is not magic — it is **Schematron rules compiled into XSLT 2.0 stylesheets** that read your UBL invoice and emit an SVRL report listing every failed assertion. Because the official artefacts require an **XSLT 2.0 processor** (Saxon-class), you cannot run them in a browser (browsers only ever had 1.0 — and are [removing even that](https://xsltplayground.com/blog/posts/chrome-removing-xslt-what-to-do/)). You *can* run them in [XSLT Playground](https://xsltplayground.com/), which executes real Saxon HE server-side: paste the compiled XSLT as the stylesheet, the invoice as the input, and read the SVRL.
 
+**Update, December 2026:** you no longer need the compiled XSLT. The [Schematron validator](https://xsltplayground.com/schematron-validator/) takes the official `.sch` files directly: paste `CEN-EN16931-UBL.sch` or `PEPPOL-EN16931-UBL.sch` as the schema and the invoice as the input, and it lists every failed assertion with its rule id, such as `BR-03` or `PEPPOL-EN16931-R003`.
+
 ## The validation pipeline, demystified
 
 A Peppol invoice passes through **layered** validation, each layer catching a different class of problem:
@@ -23,7 +25,7 @@ Key operational fact: the official EN 16931 and Peppol artefacts use XPath 2.0 c
 
 ## Run a Schematron-compiled XSLT online
 
-You would not paste the full 5 MB official artefacts into a browser tab. But for **understanding the mechanics** — and for debugging *one* rule — a minimal hand-compiled Schematron is perfect. This toy stylesheet checks two invoice rules and emits genuine SVRL; the second rule mimics the real `PEPPOL-EN16931-R003` ("A buyer reference or purchase order reference MUST be provided").
+To run the official rule sets as they are, use the [Schematron validator](https://xsltplayground.com/schematron-validator/) with the `.sch` files. But for **understanding the mechanics** — and for debugging *one* rule — a minimal hand-compiled Schematron is perfect. This toy stylesheet checks two invoice rules and emits genuine SVRL; the second rule mimics the real `PEPPOL-EN16931-R003` ("A buyer reference or purchase order reference MUST be provided").
 
 Input — a deliberately incomplete UBL invoice (no `cbc:BuyerReference`):
 
