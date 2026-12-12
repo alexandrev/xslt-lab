@@ -1,5 +1,5 @@
 import { findNotAStylesheet, XPATH_ATTRS, XSLT_NS } from "./autoRunGate";
-import { isXQuery, XSLT_VERSIONS, extractXQueryExternalNames } from "./language";
+import { isXQuery, isSchematron, isXslt, XSLT_VERSIONS, extractXQueryExternalNames } from "./language";
 const PARAM_START = "<!--PARAMS_START-->";
 const PARAM_END = "<!--PARAMS_END-->";
 
@@ -34,10 +34,11 @@ export function parseErrorLines(txt) {
   return lines;
 }
 
-// The parameter block is a stylesheet construct. A query is left exactly as
-// typed, even when it builds an <xsl:stylesheet> as its output.
+// The parameter block is a stylesheet construct. A query or a Schematron
+// schema is left exactly as typed, even when it builds an <xsl:stylesheet> as
+// its output or carries xsl:function elements.
 export function stripParamBlock(text, version) {
-  if (isXQuery(version)) return text;
+  if (!isXslt(version)) return text;
   const start = text.indexOf(PARAM_START);
   const end = text.indexOf(PARAM_END);
   let result = text;
@@ -72,7 +73,7 @@ export function getParamBlock(text) {
 }
 
 export function injectParamBlock(text, params, version) {
-  if (isXQuery(version)) return text;
+  if (!isXslt(version)) return text;
   const clean = stripParamBlock(text);
   const match = clean.match(/<xsl:stylesheet[^>]*>/);
   if (!match) return clean;
@@ -115,8 +116,10 @@ function collectParamNames(fragment) {
 }
 
 // The parameter names the editor text declares: xsl:param for a stylesheet,
-// `declare variable $x external` for a query.
+// `declare variable $x external` for a query. A schema's sch:let values have
+// defaults and are overridden only on purpose, so none is added as a row.
 export function declaredParamNames(text, version) {
+  if (isSchematron(version)) return [];
   return isXQuery(version) ? extractXQueryExternalNames(text) : extractParamNames(text);
 }
 
@@ -285,8 +288,9 @@ export function detectTooNewSyntax(xslt, currentVersion) {
 
 export function detectVersionUpgradeHint(errorText, currentVersion, xslt) {
   if (!errorText || !currentVersion) return null;
-  // Every function above exists in XQuery 3.1; there is nothing to upgrade to.
-  if (isXQuery(currentVersion)) return null;
+  // Every function above exists in XQuery 3.1 and in the XSLT 3.0 a
+  // Schematron schema runs as; there is nothing to upgrade to.
+  if (!isXslt(currentVersion)) return null;
   const cur = parseFloat(currentVersion);
   if (!Number.isFinite(cur)) return null;
   // map:*/array:* constructors are XSLT 3.0 (require the call form to avoid noise).

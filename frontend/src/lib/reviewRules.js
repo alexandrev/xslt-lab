@@ -1,4 +1,4 @@
-import { isXQuery } from "./language";
+import { isXslt } from "./language";
 
 // Cross-checks between the stylesheet and the input document.
 //
@@ -173,8 +173,9 @@ const RULES = [checkDefaultNamespace, checkVersionMismatch];
  */
 export function reviewWorkspace({ xslt, inputXml, version = "1.0" }) {
   // Every rule reads a stylesheet. A query is not one, even when it happens to
-  // be a single element constructor that parses as XML.
-  if (isXQuery(version)) return [];
+  // be a single element constructor that parses as XML, and neither is a
+  // Schematron schema.
+  if (!isXslt(version)) return [];
   const stylesheetDoc = parseXml(xslt);
   // A stylesheet that doesn't parse is already reported by the editor's linter.
   if (!stylesheetDoc) return [];

@@ -22,14 +22,21 @@ import {
   findNotAStylesheet,
   findUnfinishedQuery,
   findStylesheetAsQuery,
+  findNotASchematronSchema,
+  findUnfinishedSchematron,
 } from "./lib/autoRunGate";
 import {
   ALL_VERSIONS,
   XQUERY_VERSION,
+  SCHEMATRON_VERSION,
   isXQuery,
+  isSchematron,
+  isXslt,
   looksLikeXQuery,
+  looksLikeSchematron,
   switchWorkspaceLanguage,
 } from "./lib/language";
+import SchematronSummary from "./components/SchematronSummary";
 import { reviewWorkspace } from "./lib/reviewRules";
 import { diffLines } from "./lib/diffUtils";
 import { encodeCompact, decodeCompact, toSharePayload, fromSharePayload, saveFiddle, loadFiddle } from "./lib/shareLink";
@@ -637,10 +644,18 @@ export function buildBugReportUrl(version, error, xslt) {
   const body = [
     "## Bug report",
     "",
-    isXQuery(version) ? "**Language:** XQuery 3.1" : `**XSLT version:** ${version || "default"}`,
+    isXQuery(version)
+      ? "**Language:** XQuery 3.1"
+      : isSchematron(version)
+        ? "**Language:** Schematron"
+        : `**XSLT version:** ${version || "default"}`,
     `**Error:** ${error || ""}`,
     "",
-    isXQuery(version) ? "**Query (first 500 chars):**" : "**Stylesheet (first 500 chars):**",
+    isXQuery(version)
+      ? "**Query (first 500 chars):**"
+      : isSchematron(version)
+        ? "**Schema (first 500 chars):**"
+        : "**Stylesheet (first 500 chars):**",
     isXQuery(version) ? "```xquery" : "```xml",
     trimmedXslt,
     "```",
@@ -860,9 +875,11 @@ export default function App() {
         xslt: tab.xslt,
         version: tab.version,
         name: tab.name,
-        // The text set aside by the last XSLT/XQuery switch, so switching
-        // back still finds it after a reload.
-        ...(typeof tab.parked === "string" ? { parked: tab.parked } : {}),
+        // The texts set aside by switching between XSLT, XQuery and
+        // Schematron, so switching back still finds them after a reload.
+        ...(tab.parked && (typeof tab.parked === "string" || typeof tab.parked === "object")
+          ? { parked: tab.parked }
+          : {}),
       });
     });
     if (initialTabs.length > MAX_WORKSPACES) {
@@ -1256,6 +1273,10 @@ export default function App() {
 
   const activeTab = tabs.find((t) => t.id === active) || tabs[0];
   const activeIsXQuery = isXQuery(activeTab?.version);
+  const activeIsSchematron = isSchematron(activeTab?.version);
+  const activeIsXslt = isXslt(activeTab?.version);
+  // What the editor holds, in labels: "Upload schema", "Download query".
+  const editorNoun = activeIsXQuery ? "query" : activeIsSchematron ? "schema" : "stylesheet";
   const primaryInput = activeTab.params[0];
   const namedParamCount = Math.max(activeTab.params.length - 1, 0);
   const activeStatus = activeTab
@@ -1875,7 +1896,8 @@ export default function App() {
       // A query's external variable can carry its own default
       // (`external := "ES"`), and an empty row would override it with "".
       // Left out, the default applies, or Saxon says no value was supplied.
-      if (isXQuery(ver) && pr.value === "") return;
+      // The same goes for a Schematron schema's sch:let.
+      if (!isXslt(ver) && pr.value === "") return;
       paramObj[pr.name] = pr.value;
     });
     const clientStart = performance.now();
@@ -1888,7 +1910,7 @@ export default function App() {
           xslt: xsltText,
           version: ver,
           parameters: paramObj,
-          trace: traceEnabled && !isXQuery(ver),
+          trace: traceEnabled && isXslt(ver),
         }),
       });
       if (stale()) return;
@@ -2018,7 +2040,10 @@ export default function App() {
     if (forcedTextRef.current !== xsltText) {
       // A query is not XML, so for XQuery only the input documents have to
       // parse, and the stylesheet checks below give way to the query ones.
+      // A Schematron schema is XML and goes through the same checks, with
+      // its own idea of what the root and the expressions have to be.
       const query = isXQuery(activeTab.version);
+      const schematron = isSchematron(activeTab.version);
       const badXslt = query ? null : checkWellFormed(xsltText);
       const badInput = badXslt
         ? null
@@ -2049,7 +2074,9 @@ export default function App() {
       // the most common error in production, once per keystroke.
       const notStylesheet = query
         ? findStylesheetAsQuery(xsltText)
-        : findNotAStylesheet(xsltText);
+        : schematron
+          ? findNotASchematronSchema(xsltText)
+          : findNotAStylesheet(xsltText);
       if (notStylesheet) {
         const text = `${notStylesheet.message}.`;
         updateWorkspaceStatus(activeTab.id, (prev) => ({
@@ -2070,7 +2097,9 @@ export default function App() {
       // explicit run always wins.
       const unfinished = query
         ? findUnfinishedQuery(xsltText)
-        : findUnfinishedExpression(xsltText);
+        : schematron
+          ? findUnfinishedSchematron(xsltText)
+          : findUnfinishedExpression(xsltText);
       if (unfinished) {
         const text = `Still being typed? ${unfinished.message}.`;
         updateWorkspaceStatus(activeTab.id, (prev) => ({
@@ -2713,11 +2742,14 @@ export default function App() {
               <option value="2.0">XSLT 2.0</option>
               <option value="3.0">XSLT 3.0</option>
               <option value={XQUERY_VERSION}>XQuery 3.1</option>
+              <option value={SCHEMATRON_VERSION}>Schematron</option>
             </select>
             {/* The trace hooks Saxon's XSLT compiler and the formatter is an
-                XML formatter; neither applies to a query. */}
+                XML formatter; neither applies to a query, and a schema only
+                has use for the formatter. */}
             {!activeIsXQuery && (
             <>
+            {activeIsXslt && (
             <label className="trace-toggle">
               <input
                 type="checkbox"
@@ -2727,10 +2759,11 @@ export default function App() {
               <span className="trace-toggle-box" aria-hidden="true" />
               <span className="trace-toggle-label">Enable Internal Variables</span>
             </label>
+            )}
             <button
               className="icon-button"
-              aria-label="Format XSLT"
-              title="Format XSLT (2-space indent)"
+              aria-label={activeIsSchematron ? "Format schema" : "Format XSLT"}
+              title={activeIsSchematron ? "Format schema (2-space indent)" : "Format XSLT (2-space indent)"}
               onClick={async () => {
                 try {
                   const { default: formatXML } = await import("xml-formatter");
@@ -2738,7 +2771,7 @@ export default function App() {
                     injectParamBlock(activeTab.xslt, activeTab.params, activeTab.version),
                     { indentation: "  ", collapseContent: true },
                   );
-                  const stripped = stripParamBlock(formatted);
+                  const stripped = stripParamBlock(formatted, activeTab.version);
                   setXsltBeforeFormat(activeTab.xslt);
                   setTabs((tabs) =>
                     tabs.map((tab) =>
@@ -2821,15 +2854,17 @@ export default function App() {
             <div className="right-actions">
               <label
                 className="icon-button file-label"
-                aria-label={activeIsXQuery ? "Upload query" : "Upload stylesheet"}
-                title={activeIsXQuery ? "Upload query" : "Upload stylesheet"}
+                aria-label={`Upload ${editorNoun}`}
+                title={`Upload ${editorNoun}`}
               >
                 <Icon name="upload" />
                 <input
                   type="file"
-                  accept={activeIsXQuery ? ".xq,.xquery,.xqy,.xql" : ".xsl,.xslt"}
+                  accept={
+                    activeIsXQuery ? ".xq,.xquery,.xqy,.xql" : activeIsSchematron ? ".sch,.xml" : ".xsl,.xslt"
+                  }
                   className="file-input"
-                  aria-label={activeIsXQuery ? "Upload query file" : "Upload stylesheet file"}
+                  aria-label={`Upload ${editorNoun} file`}
                   onChange={(e) =>
                     loadFile(e, (t) =>
                       setTabs((tabs) =>
@@ -2845,12 +2880,12 @@ export default function App() {
               </label>
               <button
                 className="icon-button"
-                aria-label={activeIsXQuery ? "Download query" : "Download stylesheet"}
-                title={activeIsXQuery ? "Download query" : "Download stylesheet"}
+                aria-label={`Download ${editorNoun}`}
+                title={`Download ${editorNoun}`}
                 onClick={() =>
                   download(
                     injectParamBlock(activeTab.xslt, activeTab.params, activeTab.version),
-                    activeIsXQuery ? "query.xq" : "transform.xsl",
+                    activeIsXQuery ? "query.xq" : activeIsSchematron ? "schema.sch" : "transform.xsl",
                   )
                 }
               >
@@ -2861,7 +2896,9 @@ export default function App() {
           <div className="editor-split">
             <div className="xslt-editor-wrap">
               <Editor
-                ariaLabel={activeIsXQuery ? "XQuery query" : "XSLT stylesheet"}
+                ariaLabel={
+                  activeIsXQuery ? "XQuery query" : activeIsSchematron ? "Schematron schema" : "XSLT stylesheet"
+                }
                 eager
                 height="100%"
                 language={activeIsXQuery ? "xquery" : "xml"}
@@ -2888,10 +2925,12 @@ export default function App() {
                 }
                 onBlur={syncParams}
                 options={{ minimap: { enabled: false }, automaticLayout: true }}
-                xsltVersion={activeTab.version}
+                // xsl:* completions and hover docs are for stylesheets only;
+                // a schema keeps the XML linter.
+                xsltVersion={activeIsXslt ? activeTab.version : undefined}
               />
             </div>
-            {traceEnabled && !activeIsXQuery && (
+            {traceEnabled && activeIsXslt && (
               <div className="trace-panel" style={{ width: traceCollapsed ? '2rem' : '30%' }}>
                 <div className="trace-header" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <button
@@ -3149,7 +3188,34 @@ export default function App() {
                 </button>
               </p>
             )}
-            {!activeIsXQuery && looksLikeXQuery(activeTab.xslt) && (
+            {activeIsXslt && looksLikeSchematron(activeTab.xslt) && (
+              <p className="error-doc-hint">
+                💡 This is a Schematron schema, not an XSLT stylesheet.{" "}
+                <button
+                  type="button"
+                  className="error-hint-switch"
+                  onClick={() => {
+                    setTabs((tabs) =>
+                      tabs.map((t) =>
+                        t.id === active
+                          ? switchWorkspaceLanguage(t, SCHEMATRON_VERSION, {
+                              setVersion: setStylesheetVersion,
+                              starterStylesheet: STARTER_STYLESHEET,
+                            })
+                          : t,
+                      ),
+                    );
+                    window.gtag?.("event", "switch_to_schematron_hint", {
+                      event_category: "engagement",
+                      from_version: activeTab?.version,
+                    });
+                  }}
+                >
+                  Validate with Schematron
+                </button>
+              </p>
+            )}
+            {activeIsXslt && looksLikeXQuery(activeTab.xslt) && (
               <p className="error-doc-hint">
                 💡 This looks like an XQuery query, not an XSLT stylesheet.{" "}
                 <button
@@ -3177,7 +3243,10 @@ export default function App() {
               </p>
             )}
             {/* Offering the starter stylesheet would throw away a query. */}
-            {!activeIsXQuery && !looksLikeXQuery(activeTab.xslt) && needsStylesheetReset(activeTab.xslt) && (
+            {activeIsXslt &&
+              !looksLikeXQuery(activeTab.xslt) &&
+              !looksLikeSchematron(activeTab.xslt) &&
+              needsStylesheetReset(activeTab.xslt) && (
               <p className="error-doc-hint">
                 💡 The stylesheet is empty, incomplete, or not a stylesheet at
                 all, so there is nothing to compile.{" "}
@@ -3346,6 +3415,7 @@ export default function App() {
                 )}
               </div>
             ) : null}
+            {activeIsSchematron && !isRunning && result && <SchematronSummary svrl={result} />}
             {/* Ask only after the user has got value out of the tool twice — never
                 on the very first run, and never alongside a second prompt. */}
             {widgetsReady && duration !== null && userHasTransformed && transformCount >= 2 && !satisfactionDone && (

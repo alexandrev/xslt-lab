@@ -2529,3 +2529,46 @@ a:focus-visible {
 :root[data-theme="dark"] .sponsor-bar__tagline,
 :root[data-theme="dark"] .sponsor-bar__about { color: #b8c4d6; }
 :root[data-theme="dark"] .sponsor-bar__tag { color: #b8c4d6; border-color: #3b4b63; }
+
+/* Schematron: what the SVRL report says, above the raw report. */
+.schematron-summary {
+  border-top: 1px solid #cfdcf4;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.8rem;
+  max-height: 40%;
+  overflow-y: auto;
+}
+.schematron-verdict { margin: 0; font-weight: 600; }
+.schematron-verdict.valid { color: #070; }
+.schematron-verdict.invalid { color: #b3261e; }
+.schematron-meta { font-weight: 400; color: #4a5568; }
+.schematron-error { margin: 0.3rem 0 0; color: #b3261e; }
+.schematron-findings { list-style: none; margin: 0.35rem 0 0; padding: 0; }
+.schematron-finding {
+  padding: 0.35rem 0.5rem;
+  border-left: 3px solid #b3261e;
+  background: #fff6f5;
+}
+.schematron-finding.successful-report { border-left-color: #7a5800; background: #fffdf5; }
+.schematron-finding + .schematron-finding { margin-top: 0.35rem; }
+.schematron-finding-head { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; }
+.schematron-kind { font-weight: 600; color: #b3261e; }
+.successful-report .schematron-kind { color: #7a5800; }
+.schematron-id { font-weight: 600; }
+.schematron-tag { color: #4a5568; }
+.schematron-text { margin: 0.2rem 0 0; color: #1f2937; }
+.schematron-location { margin: 0.15rem 0 0; color: #4a5568; overflow-wrap: anywhere; }
+.schematron-location code { font-size: 0.75rem; }
+
+:root[data-theme="dark"] .schematron-summary { border-color: #2b3645; }
+:root[data-theme="dark"] .schematron-verdict.valid { color: #9be4b1; }
+:root[data-theme="dark"] .schematron-verdict.invalid,
+:root[data-theme="dark"] .schematron-error,
+:root[data-theme="dark"] .schematron-kind { color: #ff9b94; }
+:root[data-theme="dark"] .schematron-meta,
+:root[data-theme="dark"] .schematron-tag,
+:root[data-theme="dark"] .schematron-location { color: #aab6c4; }
+:root[data-theme="dark"] .schematron-text { color: #e6edf3; }
+:root[data-theme="dark"] .schematron-finding { background: #241615; }
+:root[data-theme="dark"] .schematron-finding.successful-report { background: #1b1710; }
+:root[data-theme="dark"] .successful-report .schematron-kind { color: #f0c36b; }

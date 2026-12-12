@@ -86,7 +86,7 @@ describe("switchWorkspaceLanguage", () => {
     const next = switchWorkspaceLanguage({ version: "2.0", xslt: SHEET() }, XQUERY_VERSION, opts);
     expect(next.version).toBe(XQUERY_VERSION);
     expect(next.xslt).toBe(XQUERY_STARTER);
-    expect(next.parked).toBe(SHEET());
+    expect(next.parked).toEqual({ xslt: SHEET() });
   });
 
   it("keeps a query that was pasted while XSLT was selected", () => {
@@ -102,16 +102,16 @@ describe("switchWorkspaceLanguage", () => {
     tab = { ...tab, xslt: "sum(//n)" }; // the user writes a query
     tab = switchWorkspaceLanguage(tab, "3.0", opts);
     expect(tab.xslt).toBe(SHEET("3.0"));
-    expect(tab.parked).toBe("sum(//n)");
+    expect(tab.parked).toEqual({ xquery: "sum(//n)" });
     tab = switchWorkspaceLanguage(tab, XQUERY_VERSION, opts);
     expect(tab.xslt).toBe("sum(//n)");
-    expect(tab.parked).toBe(SHEET("3.0"));
+    expect(tab.parked).toEqual({ xslt: SHEET("3.0") });
   });
 
   it("falls back to the starter stylesheet at the chosen version", () => {
     const next = switchWorkspaceLanguage({ version: XQUERY_VERSION, xslt: "1 + 1" }, "2.0", opts);
     expect(next.xslt).toBe(setStylesheetVersion(STARTER_STYLESHEET, "2.0"));
-    expect(next.parked).toBe("1 + 1");
+    expect(next.parked).toEqual({ xquery: "1 + 1" });
   });
 
   it("keeps a stylesheet pasted while XQuery was selected", () => {

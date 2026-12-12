@@ -22,6 +22,43 @@ export const STARTER_STYLESHEET = `<xsl:stylesheet version="1.0" xmlns:xsl="http
   </xsl:template>
 </xsl:stylesheet>`;
 
+// A UBL-style invoice for the Schematron template. Line amounts add up to
+// 200.00 but the total says 210.00, and the second line's VAT category "X"
+// is not a known code.
+const INVOICE_XML = `<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+         xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:ID>INV-2026-0042</cbc:ID>
+  <cbc:IssueDate>2026-12-01</cbc:IssueDate>
+  <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
+  <cac:InvoiceLine>
+    <cbc:ID>1</cbc:ID>
+    <cbc:LineExtensionAmount currencyID="EUR">120.00</cbc:LineExtensionAmount>
+    <cac:Item>
+      <cbc:Name>Consulting, 1.5 days</cbc:Name>
+      <cac:ClassifiedTaxCategory>
+        <cbc:ID>S</cbc:ID>
+        <cbc:Percent>21</cbc:Percent>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>2</cbc:ID>
+    <cbc:LineExtensionAmount currencyID="EUR">80.00</cbc:LineExtensionAmount>
+    <cac:Item>
+      <cbc:Name>Training materials</cbc:Name>
+      <cac:ClassifiedTaxCategory>
+        <cbc:ID>X</cbc:ID>
+        <cbc:Percent>0</cbc:Percent>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+  </cac:InvoiceLine>
+  <cac:LegalMonetaryTotal>
+    <cbc:LineExtensionAmount currencyID="EUR">210.00</cbc:LineExtensionAmount>
+    <cbc:PayableAmount currencyID="EUR">242.00</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>
+</Invoice>`;
+
 const ORDERS_XML = `<orders>
   <order id="1" country="ES" total="120.50"/>
   <order id="2" country="FR" total="80.00"/>
@@ -256,6 +293,60 @@ return
     return <country code="{$country}" orders="{count($mine)}" total="{sum($mine/@total)}"/>
   }</report>`,
     params: [{ name: "input", value: ORDERS_XML, open: true }],
+  },
+  {
+    // Not a stylesheet: the editor text is an ISO Schematron schema, which
+    // the backend turns into a validation stylesheet (SchXslt2) and runs on
+    // the input. The rules are our own, written in the spirit of a few EN 16931
+    // business rules; the official EN 16931/Peppol artefacts are not bundled.
+    // The invoice breaks two of them (INV-03, INV-04), so the first run shows
+    // a report. The Schematron landing page links to /?template=schematron.
+    id: "schematron",
+    title: "Schematron: validate an invoice",
+    description:
+      "Business rules for a UBL-style invoice (modelled on EN 16931), with an invoice that breaks two of them.",
+    version: "schematron",
+    xslt: `<sch:schema xmlns:sch="http://purl.oclc.org/dsdl/schematron" queryBinding="xslt2">
+  <sch:title>Invoice business rules (demo modelled on EN 16931)</sch:title>
+  <sch:ns prefix="xs" uri="http://www.w3.org/2001/XMLSchema"/>
+  <sch:ns prefix="inv" uri="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"/>
+  <sch:ns prefix="cac" uri="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"/>
+  <sch:ns prefix="cbc" uri="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"/>
+
+  <!-- Rounding tolerance for amount checks. A parameter row named
+       "tolerance" overrides it. -->
+  <sch:let name="tolerance" value="0.01"/>
+
+  <sch:pattern id="invoice-rules">
+    <sch:rule context="/inv:Invoice">
+      <sch:assert id="INV-01" flag="fatal" test="normalize-space(cbc:ID) != ''">
+        An invoice shall have an invoice number (cbc:ID). Compare EN 16931 BR-02.
+      </sch:assert>
+      <sch:assert id="INV-02" flag="fatal" test="cbc:IssueDate castable as xs:date">
+        An invoice shall have an issue date written as YYYY-MM-DD (cbc:IssueDate). Compare BR-03.
+      </sch:assert>
+      <sch:let name="lines" value="sum(cac:InvoiceLine/cbc:LineExtensionAmount)"/>
+      <sch:let name="total" value="number(cac:LegalMonetaryTotal/cbc:LineExtensionAmount)"/>
+      <sch:assert id="INV-03" flag="fatal" test="abs($lines - $total) le $tolerance">
+        The line amounts add up to <sch:value-of select="$lines"/>, but the invoice total
+        (LegalMonetaryTotal/LineExtensionAmount) says <sch:value-of select="$total"/>. Compare BR-CO-10.
+      </sch:assert>
+    </sch:rule>
+
+    <sch:rule context="cac:ClassifiedTaxCategory | cac:TaxCategory">
+      <sch:assert id="INV-04" flag="fatal" test="cbc:ID = ('S', 'Z', 'E', 'AE', 'K', 'G', 'O')">
+        VAT category code "<sch:value-of select="cbc:ID"/>" is not one of S, Z, E, AE, K, G, O.
+      </sch:assert>
+    </sch:rule>
+
+    <sch:rule context="cac:InvoiceLine">
+      <sch:report id="INV-05" flag="warning" role="warning" test="number(cbc:LineExtensionAmount) = 0">
+        Invoice line <sch:value-of select="cbc:ID"/> has a zero amount.
+      </sch:report>
+    </sch:rule>
+  </sch:pattern>
+</sch:schema>`,
+    params: [{ name: "input", value: INVOICE_XML, open: true }],
   },
 ];
 

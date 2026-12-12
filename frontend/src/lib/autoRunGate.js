@@ -369,3 +369,104 @@ export function findStylesheetAsQuery(query) {
       "This is an XSLT stylesheet, but XQuery 3.1 is selected: run as a query it would only print itself back. Pick an XSLT version in the menu",
   };
 }
+
+// ── Schematron ───────────────────────────────────────────────────────────────
+// A schema is XML, so the well-formedness gate applies to it as it does to a
+// stylesheet. On top of that: the root has to be sch:schema (the backend
+// refuses anything else), and the XPath in its rules can be checked for the
+// same mid-keystroke states as a stylesheet's select and test attributes.
+
+export const SCHEMATRON_NS = "http://purl.oclc.org/dsdl/schematron";
+
+// True when the first tag of the text is sch:schema in the Schematron
+// namespace, under any prefix or none. A cheap look, no parse.
+export function findSchematronRoot(text) {
+  const t = (text || "").replace(/^\s*(?:<\?[\s\S]*?\?>\s*|<!--[\s\S]*?-->\s*|<!DOCTYPE[^>]*>\s*)*/, "");
+  const rootTag = t.match(/^<([\w.-]+:)?schema\b[^>]*>/);
+  if (!rootTag) return false;
+  const prefix = rootTag[1] ? rootTag[1].slice(0, -1) : "";
+  const decl = prefix ? `xmlns:${prefix}` : "xmlns";
+  const re = new RegExp(`\\s${decl.replace(".", "\\.")}\\s*=\\s*(["'])${SCHEMATRON_NS.replace(/[.]/g, "\\.")}\\1`);
+  return re.test(rootTag[0]);
+}
+
+// Returns { message } when the document parses but is not an ISO Schematron
+// schema, else null.
+export function findNotASchematronSchema(text) {
+  if (!text || !text.trim()) return { message: "The schema is empty" };
+  let doc;
+  try {
+    doc = new DOMParser().parseFromString(text, "application/xml");
+  } catch {
+    return null;
+  }
+  if (doc.querySelector("parsererror")) return null;
+  const root = doc.documentElement;
+  if (!root) return null;
+  if (root.namespaceURI === SCHEMATRON_NS && root.localName === "schema") return null;
+  if (root.namespaceURI === XSLT_NS) {
+    return {
+      message:
+        "This is an XSLT stylesheet, but Schematron is selected. Pick an XSLT version in the menu",
+    };
+  }
+  if (root.namespaceURI === "http://www.ascc.net/xml/schematron") {
+    return {
+      message: `This is a Schematron 1.5 schema. Only ISO Schematron runs here: change its namespace to ${SCHEMATRON_NS}`,
+    };
+  }
+  return {
+    message: `<${root.nodeName}> is not a Schematron schema: the root element has to be <sch:schema> with xmlns:sch="${SCHEMATRON_NS}"`,
+  };
+}
+
+// The Schematron elements and the attribute that holds their expression;
+// `true` marks the attribute as required.
+const SCH_XPATH = {
+  rule: [["context", false]],
+  assert: [["test", true]],
+  report: [["test", true]],
+  "value-of": [["select", true]],
+  let: [["value", false]],
+  name: [["path", false]],
+};
+
+// Scans a schema for the first expression that is still being typed.
+// Returns { message } or null; like findUnfinishedExpression it expects text
+// that already parses.
+export function findUnfinishedSchematron(text) {
+  if (!text || !text.trim()) return null;
+  if (text.length > MAX_SCANNED_BYTES) return null;
+  let doc;
+  try {
+    doc = new DOMParser().parseFromString(text, "application/xml");
+  } catch {
+    return null;
+  }
+  if (doc.querySelector("parsererror")) return null;
+  const elements = Array.from(doc.getElementsByTagNameNS(SCHEMATRON_NS, "*"));
+  for (const el of elements) {
+    const attrs = SCH_XPATH[el.localName];
+    if (!attrs) continue;
+    for (const [attr, required] of attrs) {
+      if (!el.hasAttribute(attr)) {
+        // A rule without a context is abstract only when it says so.
+        const missing =
+          required || (el.localName === "rule" && el.getAttribute("abstract") !== "true");
+        if (missing) return { message: `${elementLabel(el)} has no ${attr} expression yet` };
+        continue;
+      }
+      const value = el.getAttribute(attr);
+      const reason = describeUnfinished(value);
+      if (reason) {
+        const shown = value.trim();
+        return {
+          message: shown
+            ? `${attr}="${shown}" on ${elementLabel(el)} ${reason}`
+            : `${attr} on ${elementLabel(el)} ${reason}`,
+        };
+      }
+    }
+  }
+  return null;
+}

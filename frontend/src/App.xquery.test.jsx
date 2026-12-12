@@ -54,7 +54,7 @@ describe("XQuery 3.1", () => {
   it("is offered in the version menu", () => {
     render(<App />);
     const options = Array.from(versionSelect().querySelectorAll("option")).map((o) => o.value);
-    expect(options).toEqual(["1.0", "2.0", "3.0", "xquery-3.1"]);
+    expect(options).toEqual(["1.0", "2.0", "3.0", "xquery-3.1", "schematron"]);
   });
 
   it("sends a query as typed: no XML gate, no param block, no trace", async () => {
