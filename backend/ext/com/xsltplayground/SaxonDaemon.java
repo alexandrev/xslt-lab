@@ -495,6 +495,36 @@ public class SaxonDaemon {
             }
         }
 
+        // A compiled EN 16931 validator holds a few MB of heap; the daemon has
+        // 256 MB, so only a handful are kept, least recently used first out.
+        private static final int VALIDATOR_CACHE_SIZE = 4;
+        private static final Map<String, XsltExecutable> VALIDATORS =
+                new LinkedHashMap<String, XsltExecutable>(16, 0.75f, true) {
+                    @Override protected boolean removeEldestEntry(Map.Entry<String, XsltExecutable> eldest) {
+                        return size() > VALIDATOR_CACHE_SIZE;
+                    }
+                };
+
+        static XsltExecutable cachedValidator(String key) {
+            synchronized (VALIDATORS) { return VALIDATORS.get(key); }
+        }
+
+        static void cacheValidator(String key, XsltExecutable exec) {
+            synchronized (VALIDATORS) { VALIDATORS.put(key, exec); }
+        }
+
+        static String sha256(String text) {
+            try {
+                byte[] d = java.security.MessageDigest.getInstance("SHA-256")
+                        .digest(text.getBytes(StandardCharsets.UTF_8));
+                StringBuilder sb = new StringBuilder();
+                for (byte b : d) sb.append(String.format("%02x", b));
+                return sb.toString();
+            } catch (java.security.NoSuchAlgorithmException ex) {
+                throw new IllegalStateException(ex);
+            }
+        }
+
         static void warmUp() {
             String schema = "<sch:schema xmlns:sch='" + SCH_NS + "' queryBinding='xslt2'>"
                     + "<sch:pattern><sch:rule context='/*'><sch:assert test='true()' id='w'>x</sch:assert>"
@@ -543,6 +573,15 @@ public class SaxonDaemon {
                 throw new UserError("The Schematron schema is empty");
             }
 
+            // Compiling a schema is the slow part: the official EN 16931 rules
+            // (300 KB) take 2-4 s warm and passed the 8 s deadline on a cold
+            // pod. People rerun the same schema against invoice after invoice,
+            // so keep the last few compiled validators.
+            String phaseParam = params.get("phase");
+            String cacheKey = sha256(schema) + "|" + (phaseParam == null ? "" : phaseParam.trim());
+            StringBuilder halted = new StringBuilder();
+            XsltExecutable exec = cachedValidator(cacheKey);
+            if (exec == null) {
             // 1. The schema has to be XML, and ISO Schematron.
             XdmNode schemaDoc;
             try {
@@ -562,7 +601,6 @@ public class SaxonDaemon {
             // "phase" parameter; schema-level sch:let/sch:param become
             // stylesheet parameters, set from the remaining rows below.
             XdmNode validator;
-            StringBuilder halted = new StringBuilder();
             try {
                 Xslt30Transformer tp = transpiler().load30();
                 quiet(proc, tp, halted);
@@ -595,7 +633,6 @@ public class SaxonDaemon {
                 sb.append(msg != null ? msg : "static error");
                 if (seen.add(sb.toString())) compileErrors.add(sb.toString());
             };
-            XsltExecutable exec;
             try {
                 XsltCompiler compiler = proc.newXsltCompiler();
                 compiler.setErrorReporter(new Runner.DeduplicatingErrorReporter(collector));
@@ -608,6 +645,9 @@ public class SaxonDaemon {
                 throw new UserError(!compileErrors.isEmpty()
                         ? String.join("\n", compileErrors)
                         : format(e, false));
+            }
+
+            cacheValidator(cacheKey, exec);
             }
 
             // 4. The document to validate.
