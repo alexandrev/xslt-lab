@@ -27,11 +27,12 @@ Chrome ha eliminato questa funzione nella versione 158. Anche gli altri browser 
 
 In ordine di semplicità:
 
-1. **Usa il visualizzatore del tuo servizio di fatturazione.** Il portale *Fatture e Corrispettivi* dell'Agenzia delle Entrate e i programmi di fatturazione mostrano le fatture ricevute e inviate senza dipendere dal browser. Se il messaggio compare proprio lì, segnalalo all'assistenza del servizio: la correzione spetta a loro (vedi sotto).
-2. **Installa l'estensione XSLT Polyfill.** Rimette nel browser la funzione mancante, solo per le pagine XML che ne hanno bisogno. Dopo averla installata, ricarica la pagina o riapri il file. [Come funziona l'estensione XSLT Polyfill](/blog/chrome-xslt/xslt-polyfill-extension/) (in inglese).
-3. **Prova un altro browser.** Firefox e Safari mostrano ancora molte di queste pagine, ma hanno annunciato che toglieranno anche loro XSLT: è una soluzione provvisoria.
+1. **Aprila con il nostro [visualizzatore di fatture elettroniche](https://xsltplayground.com/visualizza-fattura-elettronica/).** Trascini il file `.xml` o `.xml.p7m` e vedi la fattura impaginata, da scaricare in PDF o condividere. È gratuito e funziona nel browser: la fattura non viene caricata su nessun server.
+2. **Usa il visualizzatore del tuo servizio di fatturazione.** Il portale *Fatture e Corrispettivi* dell'Agenzia delle Entrate e i programmi di fatturazione mostrano le fatture ricevute e inviate senza dipendere dal browser. Se il messaggio compare proprio lì, segnalalo all'assistenza del servizio: la correzione spetta a loro (vedi sotto).
+3. **Installa l'estensione XSLT Polyfill.** Rimette nel browser la funzione mancante, solo per le pagine XML che ne hanno bisogno. Dopo averla installata, ricarica la pagina o riapri il file. [Come funziona l'estensione XSLT Polyfill](/blog/chrome-xslt/xslt-polyfill-extension/) (in inglese).
+4. **Prova un altro browser.** Firefox e Safari mostrano ancora molte di queste pagine, ma hanno annunciato che toglieranno anche loro XSLT: è una soluzione provvisoria.
 
-**Se il file finisce con `.xml.p7m`**, è firmato digitalmente. Prima va estratto l'XML dalla busta della firma (con il software di firma o con un visualizzatore di fatture che legge i `.p7m`), e solo dopo si può visualizzare.
+**Se il file finisce con `.xml.p7m`**, è firmato digitalmente. Prima va estratto l'XML dalla busta della firma, e solo dopo si può visualizzare. Il [visualizzatore di fatture](https://xsltplayground.com/visualizza-fattura-elettronica/) lo fa da solo: apri il `.p7m` come un normale XML.
 
 ## In azienda
 
