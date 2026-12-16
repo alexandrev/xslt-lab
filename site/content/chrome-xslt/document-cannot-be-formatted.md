@@ -20,7 +20,9 @@ Some sites show their own wording instead. The most common is below; the fixes a
 
 This message does not come from Chrome itself. It comes from the page: older sites and invoice viewers check whether the browser can run XSLT before using it, and show this text when it cannot. Since Chrome 158 the answer is always no, so the check fails and the page stops there.
 
-It is the same problem with the same fixes: the [XSLT Polyfill extension](/blog/chrome-xslt/xslt-polyfill-extension/) to see the page, the enterprise policy below if your company depends on it, and a server-side transformation if the site is yours. It often appears when opening Italian e-invoices (*fattura elettronica*) in the browser: read [the Italian version of this page](/blog/chrome-xslt/fattura-elettronica-xsl-non-supportato/) (*in italiano*).
+It is the same problem with the same fixes: the [XSLT Polyfill extension](/blog/chrome-xslt/xslt-polyfill-extension/) to see the page, the enterprise policy below if your company depends on it, and a server-side transformation if the site is yours. It often appears when opening Italian e-invoices (*fattura elettronica*) in the browser.
+
+> **Fattura elettronica?** [Aprila qui con il nostro visualizzatore gratuito](https://xsltplayground.com/visualizza-fattura-elettronica/?utm_source=xsltplayground&utm_medium=blog&utm_campaign=fattura): trascina il file .xml o .xml.p7m e vedi la fattura, scaricala in PDF o condividila. La fattura non lascia il tuo computer. Spiegazione completa [in italiano](/blog/chrome-xslt/fattura-elettronica-xsl-non-supportato/).
 
 ## You only want to see the page
 
