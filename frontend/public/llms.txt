@@ -11,6 +11,7 @@
 - [XQuery tester](https://xsltplayground.com/xquery-tester/): run XQuery 3.1 queries against an XML document on Saxon HE 12.9 (no XQuery Update, no schema-aware queries).
 - [Schematron validator](https://xsltplayground.com/schematron-validator/): validate XML against ISO Schematron (SchXslt2 on Saxon HE 12.9), including the official EN 16931 and Peppol BIS rules; lists every failed assertion.
 - [XML to JSON](https://xsltplayground.com/xml-to-json/): convert XML to JSON with XSLT 3.0.
+- [Visualizza fattura elettronica](https://xsltplayground.com/visualizza-fattura-elettronica/): Italian e-invoice viewer (in Italian). Opens a FatturaPA invoice (FPR12, FPA12, FSM10) as .xml or signed .xml.p7m and shows it laid out, with a PDF download, sharing and the invoice attachments. Runs entirely in the browser; the invoice is never uploaded.
 
 ## What it does
 
