@@ -1,4 +1,5 @@
 import { readFileSync } from "fs";
+import { fileURLToPath } from "url";
 import { execSync } from "child_process";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -23,6 +24,12 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
+      // Two pages: the editor (SPA) and the invoice viewer, a light page of
+      // its own with no React, served at /visualizza-fattura-elettronica/.
+      input: {
+        main: fileURLToPath(new URL("./index.html", import.meta.url)),
+        fattura: fileURLToPath(new URL("./visualizza-fattura-elettronica/index.html", import.meta.url)),
+      },
       output: {
         manualChunks: {
           react: ["react", "react-dom"],

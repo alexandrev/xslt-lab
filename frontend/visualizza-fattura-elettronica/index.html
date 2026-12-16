@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visualizza fattura elettronica XML e .p7m online, gratis | XSLT Playground</title>
+  <meta name="description" content="Visualizzatore di fatture elettroniche gratuito: apri il file XML o .xml.p7m e leggi la fattura impaginata, scarica il PDF o condividilo. Funziona anche se il browser dice «XSL transformation is not supported». La fattura non lascia il tuo computer." />
+  <link rel="canonical" href="https://xsltplayground.com/visualizza-fattura-elettronica/" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <meta name="theme-color" content="#21426c" />
+  <meta property="og:locale" content="it_IT" />
+  <meta property="og:site_name" content="XSLT Playground" />
+  <meta property="og:title" content="Visualizza fattura elettronica: XML e .p7m, PDF in un clic" />
+  <meta property="og:description" content="Apri la fattura elettronica (XML o .p7m) direttamente nel browser, scarica il PDF o condividilo. Gratis, senza registrazione: la fattura non lascia il tuo computer." />
+  <meta property="og:url" content="https://xsltplayground.com/visualizza-fattura-elettronica/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://xsltplayground.com/og-image.png" />
+  <script type="application/ld+json">
+  [
+    {
+      "@context": "https://schema.org",
+      "@type": ["WebApplication", "SoftwareApplication"],
+      "name": "Visualizza fattura elettronica",
+      "url": "https://xsltplayground.com/visualizza-fattura-elettronica/",
+      "inLanguage": "it",
+      "description": "Visualizzatore gratuito di fatture elettroniche FatturaPA (XML e .xml.p7m): mostra la fattura impaginata, crea il PDF e lo condivide. Tutto avviene nel browser, la fattura non viene caricata su nessun server.",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Any",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+      "publisher": { "@type": "Organization", "name": "XSLT Playground", "url": "https://xsltplayground.com/", "logo": "https://xsltplayground.com/logo.svg" }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "XSLT Playground", "item": "https://xsltplayground.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Visualizza fattura elettronica", "item": "https://xsltplayground.com/visualizza-fattura-elettronica/" }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Come si visualizza una fattura elettronica XML?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Trascina il file .xml della fattura in questa pagina, oppure premi «Scegli il file». La fattura compare impaginata con fornitore, cliente, righe, riepilogo IVA, totale e dati di pagamento. Da lì puoi scaricarla in PDF, condividerla o stamparla." }
+        },
+        {
+          "@type": "Question",
+          "name": "Come si apre un file .p7m della fattura elettronica?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Il .p7m è la fattura XML dentro una busta di firma digitale (CAdES). Questo visualizzatore estrae l'XML dalla busta e mostra la fattura: basta aprire il file .xml.p7m come un normale XML. Funziona sia con i .p7m binari sia con quelli codificati in base64." }
+        },
+        {
+          "@type": "Question",
+          "name": "Perché il browser dice «XSL transformation is not supported by your browser»?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Dal 17 novembre 2026, con Chrome 158, il browser non applica più i fogli di stile XSL che impaginavano la fattura XML. Il file non è rovinato: manca solo l'impaginazione. Questo visualizzatore non usa XSLT nel browser, quindi mostra la fattura anche con Chrome 158 e successivi." }
+        },
+        {
+          "@type": "Question",
+          "name": "La mia fattura viene caricata su un server?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. Il file viene letto e impaginato dal tuo browser, sul tuo computer o telefono. Non viene inviato a XSLT Playground né a nessun altro, e anche il PDF viene creato nel browser." }
+        },
+        {
+          "@type": "Question",
+          "name": "Il PDF ha valore fiscale?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. Il PDF è una copia di cortesia, comoda da leggere, archiviare o inoltrare. Il documento con valore fiscale resta il file XML trasmesso tramite il Sistema di Interscambio (SdI)." }
+        },
+        {
+          "@type": "Question",
+          "name": "Quali fatture elettroniche si possono aprire?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Le fatture FatturaPA ordinarie tra privati (FPR12), verso la Pubblica Amministrazione (FPA12) e semplificate (FSM10), in formato .xml o .xml.p7m, anche con più documenti nello stesso file. Gli allegati presenti nella fattura, spesso il PDF del fornitore, si possono scaricare." }
+        }
+      ]
+    }
+  ]
+  </script>
+  <script async src="https://media.ethicalads.io/media/client/ethicalads.min.js"></script>
+  <!-- Umami: self-hosted, cookieless. The page sends only page views and the
+       events in src/fattura/main.js, none of which carries invoice data. -->
+  <script defer src="https://umami.alexandre-vazquez.cloud/script.js" data-website-id="043e327b-723e-4efd-9ac9-46589219c706"></script>
+  <script type="module" src="/src/fattura/main.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/?utm_source=xsltplayground&amp;utm_medium=tool&amp;utm_campaign=fattura">
+      <img src="/logo.svg" alt="" width="30" height="30" />
+      <span>XSLT Playground</span>
+    </a>
+    <nav aria-label="Principale">
+      <a href="/?utm_source=xsltplayground&amp;utm_medium=tool&amp;utm_campaign=fattura">Editor XML</a>
+      <a href="/blog/chrome-xslt/fattura-elettronica-xsl-non-supportato/">Perché l'errore XSL</a>
+      <a href="/blog/">Blog</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <p class="badge">Un servizio gratuito di <a href="/?utm_source=xsltplayground&amp;utm_medium=tool&amp;utm_campaign=fattura">XSLT Playground</a></p>
+    <h1>Visualizza fattura elettronica</h1>
+    <p class="lead">Apri il file <strong>XML</strong> o <strong>.p7m</strong> della fattura e leggila impaginata, come una fattura vera. Poi scarica il PDF, condividilo o stampalo. Gratis, senza registrazione.</p>
+    <p class="privacy-pill">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9z"/></svg>
+      <span><strong>La fattura non lascia il tuo computer.</strong> Viene letta dal tuo browser: niente upload, niente server.</span>
+    </p>
+
+    <div id="dropzone" class="dropzone" tabindex="0" role="group" aria-label="Apri una fattura elettronica">
+      <svg class="drop-icon" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="currentColor" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm4 18H6V4h7v5h5v11zM8 13h8v2H8v-2zm0 4h5v2H8v-2z"/></svg>
+      <p class="drop-title">Trascina qui la fattura</p>
+      <p class="drop-sub">File <code>.xml</code> o <code>.xml.p7m</code></p>
+      <label class="btn btn-primary" for="file-input">Scegli il file</label>
+      <input id="file-input" type="file" accept=".xml,.p7m,.xml.p7m,application/xml,text/xml,application/pkcs7-mime" class="visually-hidden" />
+      <button id="load-sample" type="button" class="link-button">Prova con una fattura di esempio</button>
+      <p id="load-error" class="load-error" role="alert" hidden></p>
+    </div>
+  </div>
+
+  <section id="viewer" class="viewer" hidden aria-labelledby="viewer-title">
+    <div class="frame">
+      <div class="frame-bar">
+        <div class="frame-brand">
+          <img src="/logo.svg" alt="" width="22" height="22" />
+          <span>Visualizzata con <strong>XSLT Playground</strong></span>
+          <span class="frame-local">La fattura resta sul tuo dispositivo</span>
+        </div>
+        <h2 id="viewer-title" class="visually-hidden" tabindex="-1">Fattura</h2>
+        <div class="toolbar" role="toolbar" aria-label="Azioni sulla fattura">
+          <button id="btn-pdf" type="button" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 2h14v2H5v-2z"/></svg>
+            Scarica PDF
+          </button>
+          <button id="btn-share" type="button" class="btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7a3 3 0 0 0 .1.8L8.4 11.2a3 3 0 1 0 0 3.6l6.7 3.4A3 3 0 1 0 18 16z"/></svg>
+            Condividi
+          </button>
+          <button id="btn-print" type="button" class="btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6 2h12v5H6V2zm-2 7h16a2 2 0 0 1 2 2v6h-4v5H6v-5H2v-6a2 2 0 0 1 2-2zm4 8v3h8v-3H8z"/></svg>
+            Stampa
+          </button>
+          <button id="btn-another" type="button" class="btn btn-ghost">Apri un'altra fattura</button>
+        </div>
+      </div>
+      <p id="action-status" class="action-status" role="status" hidden></p>
+      <p id="sample-note" class="sample-note" hidden>Fattura di esempio: aziende, persone, partite IVA e IBAN sono inventati.</p>
+      <div id="invoice-paper" class="paper"></div>
+      <p class="frame-foot">
+        <img src="/logo.svg" alt="" width="14" height="14" />
+        Generata con XSLT Playground · xsltplayground.com/visualizza-fattura-elettronica
+      </p>
+    </div>
+  </section>
+
+  <main class="content">
+    <!-- One EthicalAds unit: their policy allows a single ad per page, above or
+         below the main content but never inside it. Here it sits below the
+         tool and the invoice, before the explanations. -->
+    <div class="ea-slot">
+      <div class="ethical-ad" data-ea-publisher="xsltplaygroundcom" data-ea-campaign-types="paid|publisher-house" data-ea-type="image"></div>
+    </div>
+
+    <section class="dev-cta" aria-labelledby="dev-cta-title">
+      <img src="/logo.svg" alt="" width="48" height="48" />
+      <div>
+        <h2 id="dev-cta-title">Sei uno sviluppatore?</h2>
+        <p>Trasforma e valida XML con XSLT, XQuery e Schematron nel nostro editor gratuito: XSLT 1.0, 2.0 e 3.0 su Saxon, con errori riga per riga e link condivisibili.</p>
+        <a class="btn btn-primary" href="/?utm_source=xsltplayground&amp;utm_medium=tool&amp;utm_campaign=fattura">Apri l'editor di XSLT Playground →</a>
+      </div>
+    </section>
+
+    <h2>Perché il browser dice «XSL transformation is not supported by your browser»</h2>
+    <p>
+      Dal <strong>17 novembre 2026</strong>, con <strong>Chrome 158</strong>, il browser non applica più i fogli di stile XSL
+      che trasformavano l'XML della fattura in una pagina leggibile. Il file non è rovinato: manca solo l'impaginazione.
+      Questo visualizzatore non usa XSLT nel browser: legge i dati della fattura e li impagina da sé, quindi funziona con
+      qualsiasi browser recente. Se vuoi capire meglio cosa è cambiato, leggi
+      <a href="/blog/chrome-xslt/fattura-elettronica-xsl-non-supportato/">«XSL transformation is not supported by your browser»: come vedere la fattura</a>.
+    </p>
+
+    <h2>Come funziona</h2>
+    <ol class="steps">
+      <li><strong>Apri il file.</strong> Trascinalo nel riquadro qui sopra o premi «Scegli il file». Vanno bene l'XML della fattura e il file firmato <code>.xml.p7m</code>.</li>
+      <li><strong>Leggi la fattura.</strong> Fornitore, cliente, righe con sconti e aliquote, riepilogo IVA, ritenute, bollo, totale e dati di pagamento con IBAN e scadenza.</li>
+      <li><strong>Scarica, condividi o stampa.</strong> «Scarica PDF» crea un PDF vero, con testo selezionabile. «Condividi» lo passa a WhatsApp, Mail e alle altre app del telefono. Gli allegati della fattura (spesso il PDF del fornitore) si scaricano con un clic.</li>
+    </ol>
+
+    <h2>La tua fattura resta tua</h2>
+    <p>
+      Le fatture contengono dati personali e commerciali. Per questo qui tutto avviene <strong>nel tuo browser</strong>:
+      il file non viene caricato su XSLT Playground né altrove, non viene salvato e non finisce nelle statistiche, nemmeno
+      il nome. Anche il PDF viene creato sul tuo dispositivo. Puoi verificarlo: apri la pagina, scollega internet e apri
+      la fattura. Funziona lo stesso.
+    </p>
+
+    <h2>Domande frequenti</h2>
+    <dl class="faq">
+      <dt>Come si visualizza una fattura elettronica XML?</dt>
+      <dd>Trascina il file <code>.xml</code> in questa pagina o premi «Scegli il file». La fattura compare impaginata e da lì puoi scaricarla in PDF, condividerla o stamparla.</dd>
+
+      <dt>Come si apre un file .p7m della fattura?</dt>
+      <dd>Il <code>.p7m</code> è la fattura XML dentro una busta di firma digitale (CAdES). Il visualizzatore estrae l'XML dalla busta e mostra la fattura: aprilo come un normale XML. Vanno bene sia i <code>.p7m</code> binari sia quelli in base64.</dd>
+
+      <dt>La mia fattura viene caricata su un server?</dt>
+      <dd>No. Il file viene letto e impaginato dal tuo browser. Non viene inviato a noi né a nessun altro.</dd>
+
+      <dt>Il PDF ha valore fiscale?</dt>
+      <dd>No: è una copia di cortesia, comoda da leggere, archiviare o inoltrare. Il documento con valore fiscale resta il file XML trasmesso tramite il Sistema di Interscambio (SdI).</dd>
+
+      <dt>Quali fatture si possono aprire?</dt>
+      <dd>Le fatture FatturaPA ordinarie tra privati (FPR12), verso la Pubblica Amministrazione (FPA12) e semplificate (FSM10), anche con più documenti nello stesso file. Il file dei metadati (<code>_MT_</code>) e le ricevute dello SdI non sono fatture: il visualizzatore te lo segnala.</dd>
+    </dl>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand">
+      <img src="/logo.svg" alt="" width="28" height="28" />
+      <div>
+        <strong>XSLT Playground</strong>
+        <span>Strumenti XML gratuiti: editor XSLT, XQuery, Schematron e questo visualizzatore di fatture.</span>
+      </div>
+    </div>
+    <nav aria-label="Link del sito">
+      <a href="/?utm_source=xsltplayground&amp;utm_medium=tool&amp;utm_campaign=fattura">Editor XSLT</a>
+      <a href="/schematron-validator/">Validatore Schematron</a>
+      <a href="/xslt-viewer/">XSLT viewer</a>
+      <a href="/blog/chrome-xslt/fattura-elettronica-xsl-non-supportato/">Fattura e XSL non supportato</a>
+      <a href="/blog/">Blog</a>
+    </nav>
+    <p class="disclaimer">Visualizzatore indipendente, non affiliato all'Agenzia delle Entrate. &copy; 2026 XSLT Playground.</p>
+  </footer>
+</body>
+</html>
