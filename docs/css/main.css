@@ -549,3 +549,7 @@ code {
 .content table {
   display: block;
 }
+
+.playground-cta--top {
+  margin: 1.5rem 0 2rem;
+}
