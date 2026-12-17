@@ -7,6 +7,7 @@
     <h1>{{ .Title }}</h1>
     <p class="muted">{{ .Date.Format "02 Jan 2006" }}</p>
     {{ with .Params.description }}<p class="lead">{{ . }}</p>{{ end }}
+    {{ if in .Params.tags "fattura elettronica" }}{{ partial "fattura-cta.html" (dict "where" "post-top") }}{{ end }}
     {{ partial "adsense/in-article.html" . }}
     <div class="content">
       {{ .Content }}

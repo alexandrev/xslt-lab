@@ -8,6 +8,8 @@
 {{/* A section's _index.md body was silently dropped here, so any hub page that
      introduces its section rendered as a bare list of links. The sections that
      have no body are unaffected. */}}
+{{ if and (eq .Kind "term") (eq (lower (urlize .Title)) "fattura-elettronica") }}{{ partial "fattura-cta.html" (dict "where" "tag-top") }}{{ end }}
+
 {{ with .Content }}<div class="section-intro">{{ . }}</div>{{ end }}
 
 <ul class="post-list spaced">
