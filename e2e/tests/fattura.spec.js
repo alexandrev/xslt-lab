@@ -189,6 +189,11 @@ test("the page is branded and links to the editor and the Italian article", asyn
   expect(href).toContain("utm_campaign=fattura");
   await expect(page.locator('a[href="/blog/chrome-xslt/fattura-elettronica-xsl-non-supportato/"]').first()).toBeVisible();
   await expect(page.locator(".ethical-ad")).toHaveCount(1);
+  // Its own placement, between the upload box and the invoice (gitea #49).
+  await expect(page.locator("#xsltplayground-fattura.ethical-ad")).toHaveCount(1);
+  const adBeforeInvoice = await page.evaluate(() =>
+    Boolean(document.querySelector(".ea-slot").compareDocumentPosition(document.getElementById("viewer")) & Node.DOCUMENT_POSITION_FOLLOWING));
+  expect(adBeforeInvoice).toBe(true);
 });
 
 test.describe("on a phone", () => {

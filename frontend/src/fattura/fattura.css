@@ -115,7 +115,7 @@ code { background: #eef2ff; padding: 0.08em 0.35em; border-radius: 3px; font-siz
 .content { max-width: 860px; margin: 0 auto; padding: 2rem 1rem 3rem; }
 .content h2 { font-size: 1.35rem; color: #1a365d; margin: 2.25rem 0 0.6rem; }
 .content p, .content li, .content dd { line-height: 1.7; }
-.ea-slot { margin: 0 0 1.5rem; min-height: 90px; }
+.ea-slot { max-width: 860px; margin: 1.25rem auto 0; padding: 0 1rem; text-align: center; min-height: 90px; scroll-margin-top: 0.5rem; }
 .ea-slot .ethical-ad { max-width: 100%; }
 .dev-cta { display: flex; gap: 1.25rem; align-items: flex-start; background: #fff; border: 1px solid #c7d7ef; border-left: 5px solid var(--brand-2); border-radius: 12px; padding: 1.25rem 1.4rem; }
 .dev-cta h2 { margin: 0 0 0.3rem; }

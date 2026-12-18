@@ -60,7 +60,9 @@ function show(model, { sample = false, p7m = false } = {}) {
   els.title.textContent = `${documentTitle(g)}${g.numero ? ` n. ${g.numero}` : ""}`;
   els.viewer.hidden = false;
   document.body.classList.add("has-invoice");
-  els.viewer.scrollIntoView({ behavior: "smooth", block: "start" });
+  // Scroll to the ad slot just above the invoice, not to the invoice itself, so
+  // the ad and the toolbar are both on screen when the invoice opens.
+  (document.querySelector(".ea-slot") ?? els.viewer).scrollIntoView({ behavior: "smooth", block: "start" });
   els.title.focus({ preventScroll: true });
   track("fattura-aperta", { format: model.formato.toLowerCase(), p7m });
 }
