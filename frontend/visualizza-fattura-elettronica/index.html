@@ -79,6 +79,21 @@
   <!-- Umami: self-hosted, cookieless. The page sends only page views and the
        events in src/fattura/main.js, none of which carries invoice data. -->
   <script defer src="https://umami.alexandre-vazquez.cloud/script.js" data-website-id="043e327b-723e-4efd-9ac9-46589219c706"></script>
+  <!-- GA4, the same stream as the app and the blog, so the viewer shows up in
+       the reports where its traffic is judged. Page views and the same events
+       as Umami only; no Clarity here, because session recordings would
+       capture the invoice. Loaded after the page so it never delays it. -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    window.addEventListener("load", function () {
+      var g = document.createElement("script");
+      g.async = true; g.src = "https://www.googletagmanager.com/gtag/js?id=G-SHRCV4WZP8";
+      document.head.appendChild(g);
+      gtag("js", new Date());
+      gtag("config", "G-SHRCV4WZP8");
+    }, { once: true });
+  </script>
   <script type="module" src="/src/fattura/main.js"></script>
 </head>
 <body>

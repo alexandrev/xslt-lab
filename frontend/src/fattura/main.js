@@ -35,6 +35,7 @@ let current = null; // { model, pdf: Blob|null, pdfName }
 function track(event, props) {
   try {
     if (window.umami && typeof window.umami.track === "function") window.umami.track(event, props);
+    if (typeof window.gtag === "function") window.gtag("event", event.replace(/-/g, "_"), props);
   } catch {
     /* analytics never breaks the page */
   }

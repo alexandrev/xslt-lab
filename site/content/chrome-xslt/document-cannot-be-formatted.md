@@ -4,6 +4,7 @@ seoTitle: "\"This document cannot be formatted as intended. It uses XSLT\" — h
 description: "Since Chrome 158 (17 November 2026), pages that use XSLT show raw XML, or messages like \"XSL transformation is not supported by your browser\". How to view the page again, how companies can switch XSLT back on until August 2027, and what the site's owner has to change."
 date: 2026-11-22T00:00:00Z
 tags: ["xslt", "chrome", "deprecation", "migration"]
+fatturaCtaForItalian: true
 translations:
   it: "chrome-xslt/fattura-elettronica-xsl-non-supportato/"
 ---
