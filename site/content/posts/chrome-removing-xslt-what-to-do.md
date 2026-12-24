@@ -12,6 +12,7 @@ tags: ["xslt", "chrome", "browser", "deprecation", "migration"]
 - It shows raw XML, *"This document cannot be formatted as intended"* or *"XSL transformation is not supported by your browser"*: [how to view the page again](/blog/chrome-xslt/document-cannot-be-formatted/).
 - Chrome showed a banner saying *"This site uses XSLT"*: [what Chrome's banner means](/blog/chrome-xslt/this-site-uses-xslt-warning/).
 - You want the extension: [the XSLT Polyfill extension](/blog/chrome-xslt/xslt-polyfill-extension/).
+- You are looking for `chrome://flags/#xslt`: [why the flag is not the way back](#is-there-a-chromeflagsxslt-flag).
 
 **Quick answer:** Chrome removed built-in XSLT support in **version 158, released on November 17, 2026**, after deprecation warnings since Chrome 142–143 ([official announcement](https://developer.chrome.com/docs/web-platform/deprecating-xslt)). Both the `XSLTProcessor` JavaScript API and `<?xml-stylesheet?>` processing instructions no longer work. Edge turns XSLT off by default in Edge 159, and Firefox and WebKit have signalled they will follow. Your migration options are a WASM polyfill, server-side transformation, or build-time precompilation — and you can [check whether your stylesheets run correctly outside the browser](https://xsltplayground.com/?template=xml-to-html) right now, before you pick one.
 
@@ -27,6 +28,16 @@ As of December 2026:
 | **Safari** | Still works | WebKit has said it supports removal; no date announced |
 
 So "XSLT browser support" now means Firefox and Safari, for a while. Treat both as a stopgap, not a target.
+
+## Is there a chrome://flags/#xslt flag?
+
+Many people look for a switch in `chrome://flags` to turn XSLT back on. Chrome did list an entry called **XSLT** in `about://flags`, so developers could try the removal before it shipped. It is a testing switch, not a supported way back: entries in `chrome://flags` can change or disappear in any release, and nobody can set them for a whole company.
+
+The supported ways back are:
+
+- **Just viewing pages:** the [XSLT Polyfill extension](/blog/chrome-xslt/xslt-polyfill-extension/).
+- **Managed browsers:** the `XSLTEnabled` enterprise policy, set by IT, until Chrome 176 (August 2027). [How the policy works](/blog/chrome-xslt/document-cannot-be-formatted/#your-company-depends-on-the-page).
+- **Your own site:** the origin trial while you migrate, then one of the options below.
 
 ## What exactly is being removed
 

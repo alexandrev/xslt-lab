@@ -1,6 +1,7 @@
 ---
 title: "XSLT for beginners: your first transformation"
-description: "Learn XSLT from scratch with practical examples. Transform XML step by step using templates, match patterns, and value-of."
+seoTitle: "What is XSLT? A beginner's tutorial with your first transformation"
+description: "What XSLT is, what it is used for, and how to write your first transformation: templates, match patterns and value-of, with examples you can run online."
 date: 2025-02-20T00:00:00Z
 tags: ["beginners", "xslt", "tutorial"]
 ---

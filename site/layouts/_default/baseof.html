@@ -13,6 +13,12 @@
   <meta http-equiv="refresh" content="0; url={{ .Params.redirectTo }}">
   <meta name="robots" content="noindex, follow">
   {{- else -}}
+  {{- if eq .Kind "term" "taxonomy" -}}
+  {{- /* Tag pages are thin lists that rank at 8-10 for the same queries as the
+         posts they list (xslt polyfill, deprecation) and almost never get the
+         click. noindex,follow leaves the posts to compete alone. */}}
+  <meta name="robots" content="noindex, follow">
+  {{- end }}
   <link rel="canonical" href="{{ .Permalink }}">
   {{- with .Params.translations }}
   {{- /* Hand-made hreflang pairs: the blog is monolingual in Hugo terms, with a
