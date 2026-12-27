@@ -6,7 +6,7 @@ set -euo pipefail
 
 REPO="alexandrev/xslt-lab"
 NAMESPACE="xslt-lab"
-TOKEN=$(pass show github/xslt-lab-push-token)
+TOKEN=$(pass show github/xslt-lab-pat | head -1)
 TIMEOUT=600   # 10 min max
 POLL=15       # seconds between checks
 
